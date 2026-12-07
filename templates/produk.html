@@ -11,9 +11,22 @@
         rel="stylesheet"
         href="{{ url_for('static', filename='css/produk.css') }}"
     >
+
+    <!-- Tambahan: kartu produk, panel varian, modal import Excel -->
+    <link
+        rel="stylesheet"
+        href="{{ url_for('static', filename='css/produk_kartu.css') }}"
+    >
 </head>
 
 <body>
+
+    {% set label_status = {
+        'aman': 'Aman',
+        'menipis': 'Ada yang menipis',
+        'habis': 'Habis',
+        'kosong': 'Belum ada varian'
+    } %}
 
     <!-- =========================
          SIDEBAR
@@ -22,10 +35,9 @@
     <div class="sidebar">
 
         <div class="logo">
-        <img src="{{ url_for('static', filename='img/logo.png') }}" alt="YN Hijab">
-        <p>Yn Hijab Fashion</p>
-        
-    </div>
+            <img src="{{ url_for('static', filename='img/logo.png') }}" alt="YN Hijab">
+            <p>Yn Hijab Fashion</p>
+        </div>
 
         <nav>
             <a href="/dashboard">
@@ -39,6 +51,10 @@
             <a href="/stok">
                 <svg viewBox="0 0 24 24"><path d="M4 20V10"/><path d="M10 20V4"/><path d="M16 20v-7"/><path d="M2 20h20"/></svg>
                 Stok
+            </a>
+            <a href="/barcode">
+                <svg viewBox="0 0 24 24"><path d="M4 5v14"/><path d="M7 5v14"/><path d="M11 5v14"/><path d="M14 5v14"/><path d="M17 5v14"/><path d="M20 5v14"/></svg>
+                Barcode
             </a>
             <a href="/pesanan">
                 <svg viewBox="0 0 24 24"><path d="M3 4h2l2.4 11.2a1 1 0 0 0 1 .8h8.8a1 1 0 0 0 1-.8L20 8H6"/><circle cx="9" cy="20" r="1.2"/><circle cx="17" cy="20" r="1.2"/></svg>
@@ -87,86 +103,47 @@
         <section class="summary">
 
             <div class="card">
-
                 <div class="icon">
                     <img src="{{ url_for('static', filename='img/icons/totalproduk.png') }}" alt="Total Produk">
                 </div>
-
                 <div>
-
                     <p>Total Produk</p>
-
-                    <h2>15</h2>
-
-                    <small>
-                        Semua produk aktif
-                    </small>
-
+                    <h2>{{ total_produk }}</h2>
+                    <small>Semua produk aktif</small>
                 </div>
-
             </div>
 
-
             <div class="card">
-
                 <div class="icon">
-                    <img src="{{ url_for('static', filename='img/icons/16.png') }}" alt="Total Produk">
+                    <img src="{{ url_for('static', filename='img/icons/16.png') }}" alt="Total Stok">
                 </div>
-
                 <div>
-
                     <p>Total Stok</p>
-
-                    <h2>15</h2>
-
-                    <small>
-                        Stok tersedia
-                    </small>
-
+                    <h2>{{ total_stok }}</h2>
+                    <small>Stok tersedia</small>
                 </div>
-
             </div>
 
-
             <div class="card">
-
                 <div class="icon">
-                    <img src="{{ url_for('static', filename='img/icons/10.png') }}" alt="Total Produk">
+                    <img src="{{ url_for('static', filename='img/icons/10.png') }}" alt="Pesanan Hari Ini">
                 </div>
-
                 <div>
-
                     <p>Pesanan Hari Ini</p>
-
-                    <h2>15</h2>
-
-                    <small>
-                        Pesanan hari ini
-                    </small>
-
+                    <h2>{{ pesanan_hari_ini }}</h2>
+                    <small>Pesanan hari ini</small>
                 </div>
-
             </div>
 
-
             <div class="card">
-
                 <div class="icon">
-                    <img src="{{ url_for('static', filename='img/icons/13.png') }}" alt="Total Produk">
+                    <img src="{{ url_for('static', filename='img/icons/13.png') }}" alt="Stok Menipis">
                 </div>
-
                 <div>
-
                     <p>Stok Menipis</p>
-
-                    <h2>15</h2>
-
-                    <small>
-                        Perlu restok segera
-                    </small>
-
+                    <h2>{{ stok_menipis }}</h2>
+                    <small>Varian perlu restok</small>
                 </div>
-
             </div>
 
         </section>
@@ -178,161 +155,77 @@
 
         <section class="toolbar">
 
-            <input
-                type="text"
-                id="searchProduct"
-                placeholder="🔍 Cari produk, warna atau kategori..."
-            >
+            <div class="tb-filters">
 
+                <input
+                    type="text"
+                    id="searchProduct"
+                    placeholder="🔍 Cari produk, warna atau kategori..."
+                >
 
-            <select id="filterKategori">
+                <select id="filterKategori">
+                    <option value="">Semua kategori</option>
+                    {% for item in kategori %}
+                        <option value="{{ item.nama_kategori }}">{{ item.nama_kategori }}</option>
+                    {% endfor %}
+                </select>
 
-                <option value="">
-                    Semua kategori
-                </option>
+                <select id="filterStatus">
+                    <option value="">Semua Status Stok</option>
+                    <option value="aman">Stok Aman</option>
+                    <option value="menipis">Ada yang Menipis</option>
+                    <option value="habis">Habis</option>
+                </select>
 
-                {% for item in kategori %}
+                <select id="urutkan">
+                    <option value="terbaru">Urutkan: Terbaru</option>
+                    <option value="restok">Urutkan: Perlu restok dulu</option>
+                    <option value="stok_asc">Urutkan: Stok terendah</option>
+                    <option value="stok_desc">Urutkan: Stok tertinggi</option>
+                    <option value="nama">Urutkan: Nama A-Z</option>
+                    <option value="harga_desc">Urutkan: Harga tertinggi</option>
+                </select>
 
-                    <option value="{{ item.nama_kategori }}">
-                        {{ item.nama_kategori }}
-                    </option>
-
-                {% endfor %}
-
-            </select>
-
-            <script>
-
-                const filterKategori =
-                    document.getElementById("filterKategori");
-
-                filterKategori.addEventListener("change", function () {
-
-                    const kategoriDipilih =
-                        this.value.toLowerCase();
-
-                    const rows =
-                        document.querySelectorAll(".product-row");
-
-                    rows.forEach(function (row) {
-
-                        const kategori =
-                            row.children[2].innerText
-                                .toLowerCase()
-                                .trim();
-
-                        if (
-                            kategoriDipilih === "" ||
-                            kategori === kategoriDipilih
-                            ) {
-                            row.style.display = "grid";
-                        } else {
-                            row.style.display = "none";
-                        }
-
-                    });
-
-                });
-
-            </script>
-
-<select id="filterStok">
-
-    <option value="">
-        Semua Status Stok
-    </option>
-
-    <option value="aman">
-        Stok Aman
-    </option>
-
-    <option value="menipis">
-        Stok Menipis
-    </option>
-
-</select>
-
-<script>
-
-    const filterStok =
-        document.getElementById("filterStok");
-
-    filterStok.addEventListener("change", function () {
-
-        const statusDipilih = this.value;
-
-        const rows =
-            document.querySelectorAll(".product-row");
-
-        rows.forEach(function (row) {
-
-            const stok =
-                parseInt(row.dataset.stok) || 0;
-
-            if (statusDipilih === "") {
-
-                row.style.display = "grid";
-
-            } else if (
-                statusDipilih === "aman" &&
-                stok > 5
-            ) {
-
-                row.style.display = "grid";
-
-            } else if (
-                statusDipilih === "menipis" &&
-                stok <= 5
-            ) {
-
-                row.style.display = "grid";
-
-            } else {
-
-                row.style.display = "none";
-
-            }
-
-        });
-
-    });
-
-</script>
-            
-            <button
-                class="reset"
-                type="button"
-                id="resetFilter"
-            >
-                Reset Filter
-            </button>
-
-
-            <div class="excel-actions">
-                <button class="reset" type="button"
-                    onclick="window.location.href='{{ url_for('produk_excel.download_template') }}'">
-                    ⬇ Template Excel
+                <button class="reset" type="button" id="resetFilter">
+                    Reset Filter
                 </button>
-                <button class="reset" type="button"
-                    onclick="window.location.href='{{ url_for('produk_excel.export_produk') }}'">
-                    ⬇ Export Excel
-                </button>
-                <button class="reset" type="button" id="btnImportExcel">
-                    ⬆ Import Excel
-                </button>
-                <input type="file" id="fileImportExcel" accept=".xlsx" hidden>
+
             </div>
 
+            <div class="tb-actions">
 
-            <button
-                class="add"
-                type="button"
-                onclick="openAddProduct()"
-            >
-                ＋ Tambah Produk
-            </button>
+                <div class="excel-actions">
+                    <button class="reset btn-template" type="button"
+                        onclick="window.location.href='{{ url_for('produk_excel.download_template') }}'">
+                        ⬇ Template Excel
+                    </button>
+                    <button class="reset btn-export" type="button"
+                        onclick="window.location.href='{{ url_for('produk_excel.export_produk') }}'">
+                        ⬇ Export Excel
+                    </button>
+                    <button class="reset btn-import" type="button" id="btnImportExcel">
+                        ⬆ Import Excel
+                    </button>
+                    <input type="file" id="fileImportExcel" accept=".xlsx" hidden>
+                </div>
+
+                <div class="view-toggle" role="group" aria-label="Tampilan produk">
+                    <button type="button" class="active" data-view="kartu">Kartu</button>
+                    <button type="button" data-view="tabel">Tabel</button>
+                </div>
+
+                <button
+                    class="add"
+                    type="button"
+                    onclick="openAddProduct()"
+                >
+                    ＋ Tambah Produk
+                </button>
+
+            </div>
 
         </section>
+
 
         <!-- =========================
              PRODUCT AREA
@@ -340,116 +233,137 @@
 
         <section class="product-area">
 
+            <div class="product-main">
 
-            <!-- =========================
-                 TABEL PRODUK
-            ========================== -->
-
-            <div class="product-table">
-
-                <div class="table-header">
-
-                    <span>Foto</span>
-
-                    <span>Produk</span>
-
-                    <span>Kategori</span>
-
-                    <span>Warna</span>
-
-                    <span>Harga</span>
-
-                    <span>Stok</span>
-
-                    <span>Rak</span>
-
-                    <span>Aksi</span>
-
-                </div>
+                <div class="result-info" id="resultInfo"></div>
 
 
-                {% for produk in produk %}
+                <!-- ===== TAMPILAN KARTU ===== -->
 
-                <div 
-                    class="product-row"
-                    data-stok="{{ produk.stok }}"
-                >
+                <div class="product-view" id="viewKartu">
 
-                    <div class="foto">
-    {% if produk.gambar %}
-        <img
-            src="{{ url_for('static', filename='img/produk/' + produk.gambar) }}"
-            alt="{{ produk.nama_produk }}"
-        >
-    {% else %}
-        -
-    {% endif %}
-</div>
+                    <div class="card-grid" id="cardGrid">
 
+                        {% for p in produk %}
 
-                    <div>
-
-                        <strong>
-                            {{ produk.nama_produk }}
-                        </strong>
-
-                        <small>
-                            {{ produk.kode_produk }}
-                        </small>
-
-                    </div>
-
-
-                    <div>
-                        {{ produk.nama_kategori }}
-                    </div>
-
-
-                    <div>
-                        {{ produk.nama_warna or '-' }}
-                    </div>
-
-
-                    <div>
-                        Rp {{ "{:,.0f}".format(produk.harga_jual).replace(",",".") }}
-                    </div>
-
-
-                    <div>
-                        {{ produk.stok }}
-                    </div>
-
-
-                    <div>
-                        {{ produk.rak or '-' }}
-                    </div>
-
-
-                    <div class="aksi">
-
-                        <button
-                            class="delete"
-                            type="button"
-                            data-id="{{ produk.id_produk }}"
-                            onclick="hapusProduk(this)"
+                        <article
+                            class="pcard"
+                            data-id="{{ p.id_produk }}"
+                            tabindex="0"
+                            role="button"
+                            aria-label="Lihat varian {{ p.nama_produk }}"
                         >
-                            🗑
-                        </button>
 
+                            <div class="pfoto-wrap">
 
-                        <button
-                            class="edit"
-                            type="button"
-                            data-id="{{ produk.id_produk }}"
-                        >
-                            ✎
-                        </button>
+                                {% if p.gambar %}
+                                    <img
+                                        class="pfoto"
+                                        src="{{ url_for('static', filename='img/produk/' + p.gambar) }}"
+                                        alt="{{ p.nama_produk }}"
+                                        loading="lazy"
+                                    >
+                                {% else %}
+                                    <div class="pfoto-kosong" aria-hidden="true">
+                                        <svg viewBox="0 0 24 24"><path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="M3 8l9 5 9-5"/><path d="M12 13v8"/></svg>
+                                    </div>
+                                {% endif %}
+
+                                <span class="pbadge st-{{ p.status }}">{{ label_status[p.status] }}</span>
+
+                            </div>
+
+                            <div class="pbody">
+                                <h3 class="pname" title="{{ p.nama_produk }}">{{ p.nama_produk }}</h3>
+                                <p class="pmeta">{{ p.kode_produk }} · {{ p.nama_kategori }}</p>
+                                <p class="pprice">Rp {{ "{:,.0f}".format(p.harga_jual).replace(",", ".") }}</p>
+                            </div>
+
+                            <div class="pfoot">
+                                <span>{{ p.jumlah_varian }} varian</span>
+                                <span>Stok {{ p.total_stok }}</span>
+                            </div>
+
+                        </article>
+
+                        {% endfor %}
 
                     </div>
 
                 </div>
 
-                {% endfor %}
+
+                <!-- ===== TAMPILAN TABEL ===== -->
+
+                <div class="product-view" id="viewTabel" hidden>
+
+                    <div class="ptable">
+
+                        <div class="ptable-header">
+                            <span>Foto</span>
+                            <span>Produk</span>
+                            <span>Kategori</span>
+                            <span>Harga</span>
+                            <span>Varian</span>
+                            <span>Total Stok</span>
+                            <span>Status</span>
+                        </div>
+
+                        <div id="tableList">
+
+                            {% for p in produk %}
+
+                            <div
+                                class="prow"
+                                data-id="{{ p.id_produk }}"
+                                tabindex="0"
+                                role="button"
+                                aria-label="Lihat varian {{ p.nama_produk }}"
+                            >
+
+                                <div class="prow-foto">
+                                    {% if p.gambar %}
+                                        <img
+                                            src="{{ url_for('static', filename='img/produk/' + p.gambar) }}"
+                                            alt="{{ p.nama_produk }}"
+                                            loading="lazy"
+                                        >
+                                    {% else %}
+                                        <span>-</span>
+                                    {% endif %}
+                                </div>
+
+                                <div>
+                                    <strong class="pname-table">{{ p.nama_produk }}</strong>
+                                    <small>{{ p.kode_produk }}</small>
+                                </div>
+
+                                <div>{{ p.nama_kategori }}</div>
+
+                                <div>Rp {{ "{:,.0f}".format(p.harga_jual).replace(",", ".") }}</div>
+
+                                <div>{{ p.jumlah_varian }} varian</div>
+
+                                <div>{{ p.total_stok }}</div>
+
+                                <div>
+                                    <span class="spill st-{{ p.status }}">{{ label_status[p.status] }}</span>
+                                </div>
+
+                            </div>
+
+                            {% endfor %}
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+
+                <!-- ===== HASIL KOSONG ===== -->
+
+                <div class="empty-state" id="emptyState" hidden></div>
 
             </div>
 
@@ -469,7 +383,6 @@
                         Tambah Produk
                     </h2>
 
-
                     <button
                         type="button"
                         class="close-panel"
@@ -482,11 +395,10 @@
 
 
                 <form
-    method="post"
-    action="/produk/tambah"
-    enctype="multipart/form-data"
->
-
+                    method="post"
+                    action="/produk/tambah"
+                    enctype="multipart/form-data"
+                >
 
                     <!-- NAMA PRODUK -->
 
@@ -666,7 +578,6 @@
                             Batal
                         </button>
 
-
                         <button
                             type="submit"
                             class="save"
@@ -680,284 +591,161 @@
 
             </div>
 
-
-            <!-- =================================
-                 PANEL EDIT PRODUK
-            ================================== -->
-
-            <div
-                class="add-product-panel"
-                id="editProductPanel"
-            >
-
-                <div class="panel-title">
-
-                    <h2>
-                        Edit Produk
-                    </h2>
-
-
-                    <button
-                        type="button"
-                        class="close-panel"
-                        onclick="closeEditProduct()"
-                    >
-                        ×
-                    </button>
-
-                </div>
-
-
-                <!-- NAMA -->
-
-                <label>
-                    Nama Produk
-                </label>
-
-                <input
-                    type="text"
-                    id="editNamaProduk"
-                >
-
-
-                <!-- KATEGORI -->
-
-                <label>
-                    Kategori
-                </label>
-
-                <select id="editKategori">
-
-                    {% for item in kategori %}
-
-                    <option
-                        value="{{ item.id_kategori }}"
-                    >
-                        {{ item.nama_kategori }}
-                    </option>
-
-                    {% endfor %}
-
-                </select>
-
-
-                <!-- WARNA -->
-
-                <label>
-                    Warna / Varian
-                </label>
-
-                <div class="warna-list">
-
-                    {% for item in warna %}
-
-                    <label class="warna-item">
-
-                        <input
-                            type="checkbox"
-                            value="{{ item.id_warna }}"
-                        >
-
-                        <span>
-                            {{ item.nama_warna }}
-                        </span>
-
-                    </label>
-
-                    {% endfor %}
-
-                </div>
-
-
-                <!-- HARGA -->
-
-                <label>
-                    Harga Jual
-                </label>
-
-                <div class="price-input">
-
-                    <span>
-                        Rp.
-                    </span>
-
-                    <input
-                        type="number"
-                        id="editHargaJual"
-                    >
-
-                </div>
-
-
-                <!-- BUTTON -->
-
-                <div class="form-buttons">
-
-                    <button
-                        type="button"
-                        class="cancel"
-                        onclick="closeEditProduct()"
-                    >
-                        Batal
-                    </button>
-
-
-                    <button
-                        type="button"
-                        class="save"
-                    >
-                        Simpan
-                    </button>
-
-                </div>
-
-            </div>
-
         </section>
 
     </main>
 
 
     <!-- =================================
-         JAVASCRIPT TAMBAH PRODUK
+         PANEL DETAIL PRODUK + VARIAN
+    ================================== -->
+
+    <div class="drawer-overlay" id="drawerOverlay"></div>
+
+    <aside class="detail-drawer" id="detailDrawer" aria-hidden="true">
+
+        <div class="drawer-head">
+
+            <div>
+                <h2 id="dNama">-</h2>
+                <p id="dSub"></p>
+            </div>
+
+            <button type="button" class="close-panel" id="dTutup" aria-label="Tutup">×</button>
+
+        </div>
+
+        <div class="drawer-body">
+
+            <div class="drawer-foto" id="dFoto"></div>
+
+            <h3 class="drawer-judul">Varian Warna</h3>
+
+            <table class="vtable">
+                <thead>
+                    <tr>
+                        <th>Warna</th>
+                        <th>Stok</th>
+                        <th>Rak</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody id="dVarian"></tbody>
+            </table>
+
+            <p class="drawer-total">Total stok: <strong id="dTotal">0</strong></p>
+
+        </div>
+
+        <div class="drawer-foot">
+
+            <button type="button" class="btn-outline-danger" id="dHapus">
+                🗑 Hapus
+            </button>
+
+            <button
+                type="button"
+                class="btn-solid-pink"
+                id="dEdit"
+                disabled
+                title="Fitur edit dibuat di tahap berikutnya"
+            >
+                ✎ Edit Produk
+            </button>
+
+        </div>
+
+    </aside>
+
+
+    <!-- MODAL HAPUS PRODUK -->
+    <div class="delete-modal" id="deleteModal">
+
+        <div class="delete-modal-box">
+
+            <div class="delete-icon">
+                🗑
+            </div>
+
+            <h3>Hapus Produk?</h3>
+
+            <p>
+                Produk yang dipilih akan dinonaktifkan.
+                Yakin ingin melanjutkan?
+            </p>
+
+            <div class="delete-modal-actions">
+
+                <button
+                    type="button"
+                    class="btn-batal"
+                    onclick="tutupDeleteModal()"
+                >
+                    Batal
+                </button>
+
+                <button
+                    type="button"
+                    class="btn-hapus"
+                    onclick="konfirmasiHapusProduk()"
+                >
+                    Hapus
+                </button>
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+    <!-- MODAL HASIL IMPORT EXCEL -->
+    <div class="excel-modal" id="excelModal">
+        <div class="excel-modal-box">
+            <h3 id="excelModalJudul">Hasil Import</h3>
+            <p id="excelModalPesan"></p>
+
+            <div class="excel-gagal" id="excelGagalWrap" hidden>
+                <strong>Baris yang gagal / dilewati:</strong>
+                <ul id="excelGagalList"></ul>
+                <small id="excelGagalCatatan"></small>
+            </div>
+
+            <div class="excel-modal-actions">
+                <button type="button" class="excel-tutup" id="excelModalTutup">Tutup</button>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- =================================
+         JAVASCRIPT: PANEL TAMBAH PRODUK
     ================================== -->
 
     <script>
 
         function openAddProduct() {
-
-            const panel =
-                document.getElementById("addProductPanel");
-
-            panel.classList.add("show");
-
+            document.getElementById("addProductPanel").classList.add("show");
         }
-
 
         function closeAddProduct() {
-
-            const panel =
-                document.getElementById("addProductPanel");
-
-            panel.classList.remove("show");
-
+            document.getElementById("addProductPanel").classList.remove("show");
         }
-
-    </script>
-
-
-    <!-- =================================
-         JAVASCRIPT SEARCH
-    ================================== -->
-
-   <script>
-
-    const searchInput = document.getElementById("searchProduct");
-
-    searchInput.addEventListener("input", function () {
-
-        const keyword = this.value.toLowerCase().trim();
-
-        const rows = document.querySelectorAll(".product-row");
-
-        rows.forEach(function (row) {
-
-            const text = row.innerText.toLowerCase();
-
-            if (text.includes(keyword)) {
-                row.style.display = "grid";
-            } else {
-                row.style.display = "none";
-            }
-
-        });
-
-    });
-
-    </script>
-
-    <!-- =================================
-         JAVASCRIPT EDIT PRODUK
-    ================================== -->
-
-    <script>
-
-        const editButtons =
-            document.querySelectorAll(".edit");
-
-
-        editButtons.forEach(function(button) {
-
-            button.addEventListener("click", function() {
-
-                const idProduk =
-                    this.dataset.id;
-
-
-                console.log(
-                    "Produk yang dipilih:",
-                    idProduk
-                );
-
-
-                const panel =
-                    document.getElementById(
-                        "editProductPanel"
-                    );
-
-
-                panel.classList.add("show");
-
-            });
-
-        });
-
-
-        function closeEditProduct() {
-
-            const panel =
-                document.getElementById(
-                    "editProductPanel"
-                );
-
-
-            panel.classList.remove("show");
-
-        }
-
-    </script>
-
-
-    <!-- =================================
-         JAVASCRIPT TAMBAH WARNA
-    ================================== -->
-
-    <script>
 
         function tambahWarna() {
 
             const container =
-                document.getElementById(
-                    "formWarnaBaru"
-                );
-
+                document.getElementById("formWarnaBaru");
 
             container.innerHTML = `
 
-                <div
-                    style="
-                        display: flex;
-                        gap: 8px;
-                        margin-top: 10px;
-                    "
-                >
+                <div style="display: flex; gap: 8px; margin-top: 10px;">
 
                     <input
                         type="text"
                         id="inputWarnaBaru"
                         placeholder="Nama warna baru"
                     >
-
 
                     <button
                         type="button"
@@ -973,24 +761,432 @@
 
         }
 
+        // Format harga di form tambah produk
+        document.getElementById("hargaJual").addEventListener("input", function () {
+
+            let angka = this.value.replace(/\D/g, "");
+
+            if (angka === "") {
+                this.value = "";
+                return;
+            }
+
+            this.value = Number(angka).toLocaleString("id-ID");
+
+        });
+
     </script>
+
+
+    <!-- =================================
+         JAVASCRIPT: KARTU, FILTER, SORTING, PANEL VARIAN
+    ================================== -->
 
     <script>
 
-       let produkYangAkanDihapus = null;
+        // Data produk dari server (sudah dikelompokkan per produk)
+        const PRODUK = {{ produk|tojson }};
 
-        function hapusProduk(button) {
+        const PRODUK_BY_ID = {};
+        PRODUK.forEach(function (p) {
+            PRODUK_BY_ID[p.id_produk] = p;
+        });
 
-            produkYangAkanDihapus = button.dataset.id;
+        const LABEL_PRODUK = {
+            aman: "Aman",
+            menipis: "Ada yang menipis",
+            habis: "Habis",
+            kosong: "Belum ada varian"
+        };
 
-        document.getElementById("deleteModal").classList.add("show");
+        const LABEL_VARIAN = {
+            aman: "Aman",
+            menipis: "Menipis",
+            habis: "Habis"
+        };
+
+        // Urutan "perlu restok dulu"
+        const URUTAN_STATUS = { habis: 0, menipis: 1, aman: 2, kosong: 3 };
+
+
+        /* ---------- warna titik varian (berdasarkan nama warna) ---------- */
+
+        const WARNA_HEX = [
+            ["rose gold", "#D8A090"], ["baby pink", "#F4C2CC"], ["nude pink", "#E3B7B0"],
+            ["dusty pink", "#D58A94"], ["baby gold", "#E6CF8E"], ["royal blue", "#2F4FA8"],
+            ["blue electric", "#1E7FE0"], ["electric blue", "#1E7FE0"], ["burgundy", "#7B2D3B"],
+            ["maroon", "#6E1F2E"], ["mustard", "#D9A520"], ["peach", "#F7B89A"],
+            ["navy", "#1F2A55"], ["black", "#2B2B2B"], ["hitam", "#2B2B2B"],
+            ["white", "#FFFFFF"], ["putih", "#FFFFFF"], ["gold", "#C9A24A"],
+            ["silver", "#C0C0C0"], ["grey", "#9A9A9A"], ["gray", "#9A9A9A"], ["abu", "#9A9A9A"],
+            ["cream", "#F3E6C8"], ["olive", "#6B7A3A"], ["sage", "#A3B18A"],
+            ["taupe", "#A08C7C"], ["mocca", "#A47C5B"], ["mocha", "#A47C5B"],
+            ["brown", "#7A5230"], ["coklat", "#7A5230"], ["cokelat", "#7A5230"],
+            ["red", "#C0392B"], ["merah", "#C0392B"], ["green", "#3F8F5F"], ["hijau", "#3F8F5F"],
+            ["tosca", "#4FB3A5"], ["mint", "#9ADBC5"], ["purple", "#7B5EA7"], ["ungu", "#7B5EA7"],
+            ["lavender", "#C5B3E6"], ["pink", "#E8A0B0"], ["blue", "#4A7BC8"], ["biru", "#4A7BC8"],
+            ["nude", "#E0C3B0"], ["yellow", "#E8C547"], ["kuning", "#E8C547"],
+            ["orange", "#E88B3C"], ["oranye", "#E88B3C"]
+        ];
+
+        // kata yang lebih panjang dicocokkan lebih dulu ("baby pink" sebelum "pink")
+        WARNA_HEX.sort(function (a, b) { return b[0].length - a[0].length; });
+
+        function warnaHex(nama) {
+
+            const n = (nama || "").toLowerCase();
+
+            for (let i = 0; i < WARNA_HEX.length; i++) {
+                if (n.indexOf(WARNA_HEX[i][0]) !== -1) {
+                    return WARNA_HEX[i][1];
+                }
+            }
+
+            return "#CFC3C6";
+
         }
+
+        function formatRupiah(angka) {
+            return "Rp " + Number(angka || 0).toLocaleString("id-ID");
+        }
+
+
+        /* ---------- elemen halaman ---------- */
+
+        const cardGrid = document.getElementById("cardGrid");
+        const tableList = document.getElementById("tableList");
+        const viewKartu = document.getElementById("viewKartu");
+        const viewTabel = document.getElementById("viewTabel");
+        const emptyState = document.getElementById("emptyState");
+        const resultInfo = document.getElementById("resultInfo");
+
+        const inputCari = document.getElementById("searchProduct");
+        const filterKategori = document.getElementById("filterKategori");
+        const filterStatus = document.getElementById("filterStatus");
+        const urutkan = document.getElementById("urutkan");
+
+        const cardEls = {};
+        const rowEls = {};
+
+        cardGrid.querySelectorAll(".pcard").forEach(function (el) {
+            cardEls[el.dataset.id] = el;
+        });
+
+        tableList.querySelectorAll(".prow").forEach(function (el) {
+            rowEls[el.dataset.id] = el;
+        });
+
+        let modeTampilan = "kartu";
+
+
+        /* ---------- pengurutan ---------- */
+
+        const PENGURUT = {
+
+            terbaru: function (a, b) {
+                return b.id_produk - a.id_produk;
+            },
+
+            restok: function (a, b) {
+                return (URUTAN_STATUS[a.status] - URUTAN_STATUS[b.status])
+                    || (a.total_stok - b.total_stok);
+            },
+
+            stok_asc: function (a, b) {
+                return a.total_stok - b.total_stok;
+            },
+
+            stok_desc: function (a, b) {
+                return b.total_stok - a.total_stok;
+            },
+
+            nama: function (a, b) {
+                return a.nama_produk.localeCompare(b.nama_produk, "id");
+            },
+
+            harga_desc: function (a, b) {
+                return b.harga_jual - a.harga_jual;
+            }
+
+        };
+
+
+        /* ---------- filter + urutkan + tampilkan ---------- */
+
+        function terapkanFilter() {
+
+            const kata = inputCari.value.toLowerCase().trim();
+            const kategori = filterKategori.value;
+            const status = filterStatus.value;
+
+            const hasil = PRODUK.filter(function (p) {
+
+                return (!kata || p.cari.indexOf(kata) !== -1)
+                    && (!kategori || p.nama_kategori === kategori)
+                    && (!status || p.status === status);
+
+            }).sort(PENGURUT[urutkan.value]);
+
+            const tampil = {};
+
+            hasil.forEach(function (p) {
+                tampil[p.id_produk] = true;
+            });
+
+            PRODUK.forEach(function (p) {
+                const sembunyi = !tampil[p.id_produk];
+                cardEls[p.id_produk].hidden = sembunyi;
+                rowEls[p.id_produk].hidden = sembunyi;
+            });
+
+            // susun ulang elemen sesuai urutan hasil
+            hasil.forEach(function (p) {
+                cardGrid.appendChild(cardEls[p.id_produk]);
+                tableList.appendChild(rowEls[p.id_produk]);
+            });
+
+            const ada = hasil.length > 0;
+
+            resultInfo.textContent = PRODUK.length === 0
+                ? ""
+                : "Menampilkan " + hasil.length + " dari " + PRODUK.length + " produk";
+
+            emptyState.hidden = ada;
+
+            emptyState.textContent = PRODUK.length === 0
+                ? "Belum ada produk. Klik \"Tambah Produk\" untuk mulai."
+                : "Tidak ada produk yang cocok dengan pencarian atau filter.";
+
+            viewKartu.hidden = !(ada && modeTampilan === "kartu");
+            viewTabel.hidden = !(ada && modeTampilan === "tabel");
+
+        }
+
+        inputCari.addEventListener("input", terapkanFilter);
+        filterKategori.addEventListener("change", terapkanFilter);
+        filterStatus.addEventListener("change", terapkanFilter);
+        urutkan.addEventListener("change", terapkanFilter);
+
+        document.getElementById("resetFilter").addEventListener("click", function () {
+
+            inputCari.value = "";
+            filterKategori.value = "";
+            filterStatus.value = "";
+            urutkan.value = "terbaru";
+
+            terapkanFilter();
+
+        });
+
+
+        /* ---------- tombol Kartu / Tabel ---------- */
+
+        function setTampilan(mode) {
+
+            modeTampilan = mode;
+
+            document.querySelectorAll(".view-toggle button").forEach(function (b) {
+                b.classList.toggle("active", b.dataset.view === mode);
+            });
+
+            try {
+                localStorage.setItem("produkTampilan", mode);
+            } catch (e) {}
+
+            terapkanFilter();
+
+        }
+
+        document.querySelectorAll(".view-toggle button").forEach(function (b) {
+            b.addEventListener("click", function () {
+                setTampilan(b.dataset.view);
+            });
+        });
+
+
+        /* ---------- panel detail varian ---------- */
+
+        const drawer = document.getElementById("detailDrawer");
+        const overlay = document.getElementById("drawerOverlay");
+
+        let produkDibuka = null;
+
+        function bukaDetail(id) {
+
+            const p = PRODUK_BY_ID[id];
+
+            if (!p) {
+                return;
+            }
+
+            produkDibuka = p.id_produk;
+
+            document.getElementById("dNama").textContent = p.nama_produk;
+
+            document.getElementById("dSub").textContent =
+                p.kode_produk + " · " + p.nama_kategori + " · " + formatRupiah(p.harga_jual);
+
+            // foto: pakai alamat gambar yang sudah dimuat di kartu
+            const foto = document.getElementById("dFoto");
+            foto.innerHTML = "";
+
+            const gambarKartu = cardEls[id].querySelector("img.pfoto");
+
+            if (gambarKartu) {
+
+                const img = document.createElement("img");
+                img.src = gambarKartu.src;
+                img.alt = p.nama_produk;
+                foto.appendChild(img);
+
+            } else {
+
+                foto.textContent = "Belum ada foto";
+                foto.classList.add("kosong");
+
+            }
+
+            if (gambarKartu) {
+                foto.classList.remove("kosong");
+            }
+
+            // tabel varian
+            const tbody = document.getElementById("dVarian");
+            tbody.innerHTML = "";
+
+            if (p.varian.length === 0) {
+
+                const tr = document.createElement("tr");
+                const td = document.createElement("td");
+
+                td.colSpan = 4;
+                td.className = "vkosong";
+                td.textContent = "Produk ini belum punya varian warna.";
+
+                tr.appendChild(td);
+                tbody.appendChild(tr);
+
+            }
+
+            p.varian.forEach(function (v) {
+
+                const tr = document.createElement("tr");
+
+                // warna (titik + nama)
+                const tdWarna = document.createElement("td");
+                const dot = document.createElement("span");
+
+                dot.className = "vdot";
+                dot.style.background = warnaHex(v.warna);
+
+                tdWarna.appendChild(dot);
+                tdWarna.appendChild(document.createTextNode(v.warna));
+
+                // stok
+                const tdStok = document.createElement("td");
+                tdStok.textContent = v.stok;
+
+                // rak
+                const tdRak = document.createElement("td");
+                tdRak.textContent = v.rak;
+
+                // status
+                const tdStatus = document.createElement("td");
+                const pill = document.createElement("span");
+
+                pill.className = "spill st-" + v.status;
+                pill.textContent = LABEL_VARIAN[v.status];
+
+                tdStatus.appendChild(pill);
+
+                tr.appendChild(tdWarna);
+                tr.appendChild(tdStok);
+                tr.appendChild(tdRak);
+                tr.appendChild(tdStatus);
+
+                tbody.appendChild(tr);
+
+            });
+
+            document.getElementById("dTotal").textContent = p.total_stok;
+
+            drawer.classList.add("show");
+            overlay.classList.add("show");
+            drawer.setAttribute("aria-hidden", "false");
+
+        }
+
+        function tutupDetail() {
+
+            drawer.classList.remove("show");
+            overlay.classList.remove("show");
+            drawer.setAttribute("aria-hidden", "true");
+
+        }
+
+        document.getElementById("dTutup").addEventListener("click", tutupDetail);
+        overlay.addEventListener("click", tutupDetail);
+
+        document.addEventListener("keydown", function (e) {
+            if (e.key === "Escape") {
+                tutupDetail();
+            }
+        });
+
+        // klik / Enter pada kartu atau baris tabel
+        function pasangBukaDetail(wadah, selector) {
+
+            wadah.addEventListener("click", function (e) {
+
+                const el = e.target.closest(selector);
+
+                if (el) {
+                    bukaDetail(el.dataset.id);
+                }
+
+            });
+
+            wadah.addEventListener("keydown", function (e) {
+
+                if (e.key !== "Enter" && e.key !== " ") {
+                    return;
+                }
+
+                const el = e.target.closest(selector);
+
+                if (el) {
+                    e.preventDefault();
+                    bukaDetail(el.dataset.id);
+                }
+
+            });
+
+        }
+
+        pasangBukaDetail(cardGrid, ".pcard");
+        pasangBukaDetail(tableList, ".prow");
+
+
+        /* ---------- hapus produk (dari panel detail) ---------- */
+
+        let produkYangAkanDihapus = null;
+
+        document.getElementById("dHapus").addEventListener("click", function () {
+
+            produkYangAkanDihapus = produkDibuka;
+
+            tutupDetail();
+
+            document.getElementById("deleteModal").classList.add("show");
+
+        });
 
         function tutupDeleteModal() {
 
-        document.getElementById("deleteModal").classList.remove("show");
+            document.getElementById("deleteModal").classList.remove("show");
 
-        produkYangAkanDihapus = null;
+            produkYangAkanDihapus = null;
+
         }
 
         function konfirmasiHapusProduk() {
@@ -1007,200 +1203,111 @@
             document.body.appendChild(form);
 
             form.submit();
+
         }
+
+
+        /* ---------- mulai ---------- */
+
+        (function () {
+
+            let tersimpan = "kartu";
+
+            try {
+                tersimpan = localStorage.getItem("produkTampilan") || "kartu";
+            } catch (e) {}
+
+            setTampilan(tersimpan === "tabel" ? "tabel" : "kartu");
+
+        })();
+
     </script>
 
-        <!-- MODAL HAPUS PRODUK -->
-<div class="delete-modal" id="deleteModal">
 
-    <div class="delete-modal-box">
+    <!-- =================================
+         JAVASCRIPT: IMPORT EXCEL
+    ================================== -->
 
-        <div class="delete-icon">
-            🗑
-        </div>
+    <script>
+    (function () {
+        const btn = document.getElementById("btnImportExcel");
+        const input = document.getElementById("fileImportExcel");
+        const modal = document.getElementById("excelModal");
+        const judul = document.getElementById("excelModalJudul");
+        const pesan = document.getElementById("excelModalPesan");
+        const wrap = document.getElementById("excelGagalWrap");
+        const list = document.getElementById("excelGagalList");
+        const catatan = document.getElementById("excelGagalCatatan");
+        const tutup = document.getElementById("excelModalTutup");
+        let muatUlang = false;
 
-        <h3>Hapus Produk?</h3>
+        function tampil(teksJudul, teksPesan, gagal, terpotong) {
+            judul.textContent = teksJudul;
+            pesan.textContent = teksPesan;
+            list.innerHTML = "";
+            catatan.textContent = "";
 
-        <p>
-            Produk yang dipilih akan dinonaktifkan.
-            Yakin ingin melanjutkan?
-        </p>
-
-        <div class="delete-modal-actions">
-
-            <button
-                type="button"
-                class="btn-batal"
-                onclick="tutupDeleteModal()"
-            >
-                Batal
-            </button>
-
-            <button
-                type="button"
-                class="btn-hapus"
-                onclick="konfirmasiHapusProduk()"
-            >
-                Hapus
-            </button>
-
-        </div>
-
-    </div>
-
-</div>
-
-<!-- =================================
-     JAVASCRIPT RESET FILTER
-================================= -->
-
-<script>
-
-    const resetFilter =
-        document.getElementById("resetFilter");
-
-    resetFilter.addEventListener("click", function () {
-
-        // Kosongkan pencarian
-        document.getElementById("searchProduct").value = "";
-
-        // Kembalikan kategori
-        document.getElementById("filterKategori").value = "";
-
-        // Kembalikan status stok
-        document.getElementById("filterStok").value = "";
-
-        // Tampilkan semua produk
-        const rows =
-            document.querySelectorAll(".product-row");
-
-        rows.forEach(function (row) {
-
-            row.style.display = "grid";
-
-        });
-
-    });
-
-</script>
-
-<script>
-
-    const hargaJual = document.getElementById("hargaJual");
-
-    hargaJual.addEventListener("input", function () {
-
-        let angka = this.value.replace(/\D/g, "");
-
-        if (angka === "") {
-            this.value = "";
-            return;
-        }
-
-        this.value = Number(angka).toLocaleString("id-ID");
-
-    });
-
-</script>
-
-<!-- MODAL HASIL IMPORT EXCEL -->
-<div class="excel-modal" id="excelModal">
-    <div class="excel-modal-box">
-        <h3 id="excelModalJudul">Hasil Import</h3>
-        <p id="excelModalPesan"></p>
-
-        <div class="excel-gagal" id="excelGagalWrap" hidden>
-            <strong>Baris yang gagal / dilewati:</strong>
-            <ul id="excelGagalList"></ul>
-            <small id="excelGagalCatatan"></small>
-        </div>
-
-        <div class="excel-modal-actions">
-            <button type="button" class="excel-tutup" id="excelModalTutup">Tutup</button>
-        </div>
-    </div>
-</div>
-
-<script>
-(function () {
-    const btn = document.getElementById("btnImportExcel");
-    const input = document.getElementById("fileImportExcel");
-    const modal = document.getElementById("excelModal");
-    const judul = document.getElementById("excelModalJudul");
-    const pesan = document.getElementById("excelModalPesan");
-    const wrap = document.getElementById("excelGagalWrap");
-    const list = document.getElementById("excelGagalList");
-    const catatan = document.getElementById("excelGagalCatatan");
-    const tutup = document.getElementById("excelModalTutup");
-    let muatUlang = false;
-
-    function tampil(teksJudul, teksPesan, gagal, terpotong) {
-        judul.textContent = teksJudul;
-        pesan.textContent = teksPesan;
-        list.innerHTML = "";
-        catatan.textContent = "";
-
-        (gagal || []).forEach(function (g) {
-            const li = document.createElement("li");
-            li.textContent = "Baris " + g.baris + ": " + g.alasan;  // textContent: aman dari XSS
-            list.appendChild(li);
-        });
-
-        if (terpotong) {
-            catatan.textContent = "Hanya sebagian baris gagal yang ditampilkan.";
-        }
-        wrap.hidden = !(gagal && gagal.length);
-        modal.classList.add("show");
-    }
-
-    btn.addEventListener("click", function () { input.click(); });
-
-    input.addEventListener("change", async function () {
-        const file = input.files[0];
-        if (!file) return;
-
-        const labelAwal = btn.textContent;
-        btn.disabled = true;
-        btn.textContent = "Mengunggah...";
-
-        try {
-            const fd = new FormData();
-            fd.append("file_excel", file);
-
-            const res = await fetch("{{ url_for('produk_excel.import_produk') }}", {
-                method: "POST",
-                body: fd
+            (gagal || []).forEach(function (g) {
+                const li = document.createElement("li");
+                li.textContent = "Baris " + g.baris + ": " + g.alasan;  // textContent: aman dari XSS
+                list.appendChild(li);
             });
 
-            let data = null;
-            try { data = await res.json(); } catch (e) {}
-
-            if (!data) {
-                tampil("Import gagal", "Respons server tidak valid (kode " + res.status + ").", []);
-            } else if (!data.ok) {
-                tampil("Import gagal", data.pesan, []);
-            } else {
-                muatUlang = data.jumlah_produk > 0;
-                tampil(
-                    muatUlang ? "Import selesai" : "Tidak ada yang diimpor",
-                    data.pesan, data.gagal, data.gagal_terpotong
-                );
+            if (terpotong) {
+                catatan.textContent = "Hanya sebagian baris gagal yang ditampilkan.";
             }
-        } catch (e) {
-            tampil("Import gagal", "Tidak dapat menghubungi server.", []);
-        } finally {
-            btn.disabled = false;
-            btn.textContent = labelAwal;
-            input.value = "";
+            wrap.hidden = !(gagal && gagal.length);
+            modal.classList.add("show");
         }
-    });
 
-    tutup.addEventListener("click", function () {
-        modal.classList.remove("show");
-        if (muatUlang) location.reload();   // tabel produk dirender server, jadi perlu dimuat ulang
-    });
-})();
-</script>
+        btn.addEventListener("click", function () { input.click(); });
+
+        input.addEventListener("change", async function () {
+            const file = input.files[0];
+            if (!file) return;
+
+            const labelAwal = btn.textContent;
+            btn.disabled = true;
+            btn.textContent = "Mengunggah...";
+
+            try {
+                const fd = new FormData();
+                fd.append("file_excel", file);
+
+                const res = await fetch("{{ url_for('produk_excel.import_produk') }}", {
+                    method: "POST",
+                    body: fd
+                });
+
+                let data = null;
+                try { data = await res.json(); } catch (e) {}
+
+                if (!data) {
+                    tampil("Import gagal", "Respons server tidak valid (kode " + res.status + ").", []);
+                } else if (!data.ok) {
+                    tampil("Import gagal", data.pesan, []);
+                } else {
+                    muatUlang = data.jumlah_produk > 0;
+                    tampil(
+                        muatUlang ? "Import selesai" : "Tidak ada yang diimpor",
+                        data.pesan, data.gagal, data.gagal_terpotong
+                    );
+                }
+            } catch (e) {
+                tampil("Import gagal", "Tidak dapat menghubungi server.", []);
+            } finally {
+                btn.disabled = false;
+                btn.textContent = labelAwal;
+                input.value = "";
+            }
+        });
+
+        tutup.addEventListener("click", function () {
+            modal.classList.remove("show");
+            if (muatUlang) location.reload();   // daftar produk dirender server, jadi perlu dimuat ulang
+        });
+    })();
+    </script>
 
 </body>
 

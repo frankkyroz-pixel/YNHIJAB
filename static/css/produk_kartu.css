@@ -1,0 +1,588 @@
+/* =========================================================
+   YN HIJAB - HALAMAN PRODUK (KARTU + PANEL VARIAN)
+   Dimuat SETELAH produk.css. File ini hanya menambah / menimpa.
+   ========================================================= */
+
+[hidden] { display: none !important; }
+
+
+/* =========================================================
+   TOOLBAR
+   ========================================================= */
+
+.toolbar {
+    flex-wrap: wrap;
+    gap: 10px 14px;
+}
+
+.tb-filters,
+.tb-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.tb-filters { flex: 1 1 auto; min-width: 0; }
+
+.tb-actions { margin-left: auto; }
+
+.toolbar .reset { margin-left: 0; white-space: nowrap; }
+
+.tb-actions .excel-actions { margin-left: 0; }
+
+.tb-actions .add { margin-left: 0; white-space: nowrap; }
+
+.toolbar input { width: 250px; }
+.toolbar select { width: 172px; }
+
+/* tombol Kartu | Tabel */
+.view-toggle {
+    display: inline-flex;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    overflow: hidden;
+    background: #ffffff;
+}
+
+.view-toggle button {
+    height: 34px;
+    padding: 0 14px;
+    border: none;
+    background: #ffffff;
+    color: var(--text-secondary);
+    font-family: inherit;
+    font-size: 14px;
+    cursor: pointer;
+    transition: background 0.2s ease, color 0.2s ease;
+}
+
+.view-toggle button:not(.active):hover { background: var(--pink-light); }
+
+.view-toggle button.active {
+    background: var(--primary);
+    color: #ffffff;
+    font-weight: 600;
+}
+
+
+/* =========================================================
+   AREA PRODUK
+   ========================================================= */
+
+.product-main {
+    flex: 1;
+    min-width: 0;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.result-info {
+    flex-shrink: 0;
+    margin: 0 2px 10px;
+    font-size: 12px;
+    color: var(--text-secondary);
+}
+
+.product-view {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 2px 6px 16px 2px;
+}
+
+.empty-state {
+    padding: 60px 20px;
+    text-align: center;
+    color: var(--text-secondary);
+    background: var(--card);
+    border: 1px dashed var(--border);
+    border-radius: 12px;
+}
+
+
+/* =========================================================
+   KARTU PRODUK
+   ========================================================= */
+
+.card-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 16px;
+}
+
+.pcard {
+    display: flex;
+    flex-direction: column;
+    padding: 10px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    box-shadow: var(--shadow);
+    cursor: pointer;
+    transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+}
+
+.pcard:hover,
+.pcard:focus-visible {
+    outline: none;
+    transform: translateY(-2px);
+    border-color: var(--primary-light);
+    box-shadow: 0 8px 20px rgba(74, 51, 56, 0.12);
+}
+
+.pfoto-wrap {
+    position: relative;
+    aspect-ratio: 4 / 3;
+    border-radius: 10px;
+    overflow: hidden;
+    background: var(--pink-light);
+}
+
+.pfoto {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+.pfoto-kosong {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--pink-soft);
+}
+
+.pfoto-kosong svg {
+    width: 42px;
+    height: 42px;
+    fill: none;
+    stroke: var(--primary-text);
+    stroke-width: 1.4;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    opacity: 0.6;
+}
+
+.pbadge {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 600;
+    box-shadow: 0 1px 4px rgba(74, 51, 56, 0.12);
+}
+
+.pbody { flex: 1; padding: 10px 4px 8px; }
+
+.pname {
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--text-primary);
+    text-transform: capitalize;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.pmeta {
+    margin-top: 2px;
+    font-size: 12px;
+    color: var(--text-muted);
+}
+
+.pprice {
+    margin-top: 6px;
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--primary-text);
+}
+
+.pfoot {
+    display: flex;
+    justify-content: space-between;
+    padding: 9px 4px 2px;
+    border-top: 1px solid var(--border);
+    font-size: 12px;
+    color: var(--text-secondary);
+}
+
+
+/* =========================================================
+   STATUS (badge, pill)
+   ========================================================= */
+
+.st-aman    { background: var(--success-bg); color: var(--success); }
+.st-menipis { background: var(--warning-bg); color: #9A6A1E; }
+.st-habis   { background: var(--danger-bg);  color: var(--danger); }
+.st-kosong  { background: var(--pink-light); color: var(--text-secondary); }
+
+.spill {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+
+/* =========================================================
+   TAMPILAN TABEL
+   ========================================================= */
+
+.ptable {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+}
+
+.ptable-header,
+.prow {
+    display: grid;
+    grid-template-columns: 72px 1.7fr 1fr 1fr 0.8fr 0.8fr 1.2fr;
+    align-items: center;
+    gap: 8px;
+    padding: 0 14px;
+}
+
+.ptable-header {
+    min-height: 40px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    color: var(--text-secondary);
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.prow {
+    min-height: 62px;
+    padding-top: 7px;
+    padding-bottom: 7px;
+    border-top: 1px solid var(--border);
+    font-size: 12px;
+    cursor: pointer;
+    transition: background 0.15s ease;
+}
+
+.prow:first-child { border-top: none; }
+
+.prow:hover,
+.prow:focus-visible { outline: none; background: var(--surface); }
+
+.prow-foto {
+    width: 48px;
+    height: 48px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    border-radius: 7px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text-muted);
+}
+
+.prow-foto img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+.pname-table {
+    display: block;
+    color: var(--text-primary);
+    text-transform: capitalize;
+}
+
+.prow small {
+    display: block;
+    margin-top: 2px;
+    color: var(--text-muted);
+    font-size: 11px;
+}
+
+
+/* =========================================================
+   PANEL DETAIL VARIAN (muncul dari kanan)
+   ========================================================= */
+
+.drawer-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(74, 51, 56, 0.35);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.25s ease;
+    z-index: 1050;
+}
+
+.drawer-overlay.show { opacity: 1; pointer-events: auto; }
+
+.detail-drawer {
+    position: fixed;
+    top: 0;
+    right: 0;
+    width: 430px;
+    max-width: 100%;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    background: #ffffff;
+    box-shadow: -8px 0 24px rgba(74, 51, 56, 0.12);
+    transform: translateX(100%);
+    visibility: hidden;
+    transition: transform 0.28s ease, visibility 0s linear 0.28s;
+    z-index: 1060;
+}
+
+.detail-drawer.show {
+    transform: none;
+    visibility: visible;
+    transition: transform 0.28s ease, visibility 0s;
+}
+
+.drawer-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 22px 22px 14px;
+}
+
+.drawer-head h2 {
+    font-size: 21px;
+    font-weight: 700;
+    color: var(--text-primary);
+    text-transform: capitalize;
+}
+
+.drawer-head p {
+    margin-top: 4px;
+    font-size: 13px;
+    color: var(--text-secondary);
+}
+
+.drawer-body {
+    flex: 1;
+    overflow-y: auto;
+    padding: 0 22px 16px;
+}
+
+.drawer-foto {
+    height: 210px;
+    border-radius: 12px;
+    overflow: hidden;
+    background: var(--pink-light);
+}
+
+.drawer-foto img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+.drawer-foto.kosong {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--text-muted);
+    font-size: 13px;
+}
+
+.drawer-judul {
+    margin: 20px 0 10px;
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--primary-text);
+}
+
+.vtable {
+    width: 100%;
+    border-collapse: collapse;
+    background: var(--surface);
+    border-radius: 10px;
+    overflow: hidden;
+}
+
+.vtable thead { position: static; background: transparent; }
+
+.vtable th {
+    padding: 10px 12px;
+    text-align: left;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    background: transparent;
+    white-space: nowrap;
+}
+
+.vtable td {
+    padding: 11px 12px;
+    font-size: 13px;
+    color: var(--text-primary);
+    border-top: 1px solid var(--border);
+    border-bottom: none;
+}
+
+.vtable tbody tr:hover { background: var(--pink-light); }
+
+.vtable td.vkosong {
+    text-align: center;
+    padding: 22px 12px;
+    color: var(--text-secondary);
+}
+
+.vdot {
+    display: inline-block;
+    width: 11px;
+    height: 11px;
+    margin-right: 8px;
+    vertical-align: middle;
+    border-radius: 50%;
+    border: 1px solid rgba(74, 51, 56, 0.18);
+}
+
+.drawer-total {
+    margin-top: 16px;
+    text-align: right;
+    font-size: 14px;
+    color: var(--text-secondary);
+}
+
+.drawer-total strong {
+    font-size: 18px;
+    color: var(--text-primary);
+}
+
+.drawer-foot {
+    display: flex;
+    gap: 12px;
+    padding: 14px 22px 18px;
+    border-top: 1px solid var(--border);
+}
+
+.drawer-foot button {
+    flex: 1;
+    height: 38px;
+    border-radius: 8px;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s ease, opacity 0.2s ease;
+}
+
+.btn-outline-danger {
+    background: #ffffff;
+    color: var(--danger);
+    border: 1px solid var(--danger);
+}
+
+.btn-outline-danger:hover { background: var(--danger-bg); }
+
+.btn-solid-pink {
+    background: var(--primary);
+    color: #ffffff;
+    border: 1px solid var(--primary);
+}
+
+.btn-solid-pink:hover:not(:disabled) { background: var(--primary-dark); }
+
+.btn-solid-pink:disabled { opacity: 0.45; cursor: not-allowed; }
+
+
+/* =========================================================
+   MODAL HASIL IMPORT EXCEL
+   ========================================================= */
+
+.excel-modal {
+    position: fixed;
+    inset: 0;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    background: rgba(74, 51, 56, 0.45);
+    z-index: 9999;
+}
+
+.excel-modal.show { display: flex; }
+
+.excel-modal-box {
+    width: 460px;
+    max-width: 92vw;
+    max-height: 80vh;
+    overflow-y: auto;
+    padding: 26px;
+    background: #ffffff;
+    border-radius: 16px;
+    box-shadow: 0 15px 40px rgba(74, 51, 56, 0.2);
+}
+
+.excel-modal-box h3 {
+    margin-bottom: 10px;
+    font-size: 19px;
+    color: var(--text-primary);
+}
+
+.excel-modal-box p {
+    font-size: 14px;
+    line-height: 1.5;
+    color: var(--text-secondary);
+}
+
+.excel-gagal {
+    margin-top: 14px;
+    padding: 12px 14px;
+    background: var(--danger-bg);
+    border-radius: 10px;
+    font-size: 13px;
+    color: var(--text-primary);
+}
+
+.excel-gagal ul { margin: 8px 0 6px 18px; }
+
+.excel-gagal li { margin-bottom: 3px; }
+
+.excel-gagal small { color: var(--text-secondary); }
+
+.excel-modal-actions {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 20px;
+}
+
+.excel-tutup {
+    padding: 9px 24px;
+    border: none;
+    border-radius: 8px;
+    background: var(--primary);
+    color: #ffffff;
+    font-size: 14px;
+    cursor: pointer;
+    transition: background 0.2s ease;
+}
+
+.excel-tutup:hover { background: var(--primary-dark); }
+
+
+/* =========================================================
+   RESPONSIVE
+   ========================================================= */
+
+@media (max-width: 750px) {
+    .toolbar input, .toolbar select { width: 100%; }
+    .tb-filters, .tb-actions { width: 100%; }
+    .tb-actions { margin-left: 0; }
+    .card-grid { grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); }
+    .ptable { min-width: 760px; overflow-x: auto; }
+    .detail-drawer { width: 100%; }
+}

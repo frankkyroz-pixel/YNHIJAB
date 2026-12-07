@@ -679,6 +679,31 @@ nav a.active {
 
 .toolbar .btn-excel:hover { background: var(--pink-light); }
 
+/* Varian warna tombol Excel.
+   Ukuran, padding, radius, dan ikon tetap dari .btn-excel di atas. */
+.toolbar .btn-excel.btn-export   { --btn-color: #668B78; --btn-color-hover: #557766; }
+.toolbar .btn-excel.btn-import   { --btn-color: #7296C5; --btn-color-hover: #5E83B3; }
+.toolbar .btn-excel.btn-template { --btn-color: #C49A65; --btn-color-hover: #AD8450; }
+
+.toolbar .btn-excel.btn-export,
+.toolbar .btn-excel.btn-import,
+.toolbar .btn-excel.btn-template {
+    background: var(--btn-color);
+    border-color: var(--btn-color);
+    color: #FFFFFF;
+}
+
+.toolbar .btn-excel.btn-export:hover,
+.toolbar .btn-excel.btn-import:hover,
+.toolbar .btn-excel.btn-template:hover,
+.toolbar .btn-excel.btn-export:focus-visible,
+.toolbar .btn-excel.btn-import:focus-visible,
+.toolbar .btn-excel.btn-template:focus-visible {
+    background: var(--btn-color-hover);
+    border-color: var(--btn-color-hover);
+    color: #FFFFFF;
+}
+
 
 /* ---------- Modal import ---------- */
 

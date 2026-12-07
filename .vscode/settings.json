@@ -1,4 +1,5 @@
 {
     "animations.CursorAnimation": true,
-    "animations.UseCursorColorForCursorAnimation": true
+    "animations.UseCursorColorForCursorAnimation": true,
+    "liveServer.settings.port": 5501
 }

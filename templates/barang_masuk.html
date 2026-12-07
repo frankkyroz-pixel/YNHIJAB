@@ -35,6 +35,10 @@
                 <svg viewBox="0 0 24 24"><path d="M4 20V10"/><path d="M10 20V4"/><path d="M16 20v-7"/><path d="M2 20h20"/></svg>
                 Stok
             </a>
+             <a href="/barcode">
+                <svg viewBox="0 0 24 24"><path d="M4 5v14"/><path d="M7 5v14"/><path d="M11 5v14"/><path d="M14 5v14"/><path d="M17 5v14"/><path d="M20 5v14"/></svg>
+                Barcode
+            </a>
             <a href="/pesanan">
                 <svg viewBox="0 0 24 24"><path d="M3 4h2l2.4 11.2a1 1 0 0 0 1 .8h8.8a1 1 0 0 0 1-.8L20 8H6"/><circle cx="9" cy="20" r="1.2"/><circle cx="17" cy="20" r="1.2"/></svg>
                 Pesanan
@@ -173,14 +177,14 @@
 
 
     <!-- IMPORT / EXPORT EXCEL -->
-    <a class="btn-excel"
+    <a class="btn-excel btn-export"
        href="/barang-masuk/export-excel"
        title="Unduh riwayat Barang Masuk (.xlsx)">
         <svg viewBox="0 0 24 24"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M5 21h14"/></svg>
         Export Excel
     </a>
 
-    <button class="btn-excel"
+    <button class="btn-excel btn-import"
             type="button"
             title="Catat banyak Barang Masuk dari file Excel"
             onclick="openImportModal()">
@@ -188,7 +192,7 @@
         Import Excel
     </button>
 
-    <a class="btn-excel"
+    <a class="btn-excel btn-template"
        href="/barang-masuk/template-excel"
        title="Unduh template Excel untuk import">
         <svg viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6"/><path d="M9 17h6"/></svg>

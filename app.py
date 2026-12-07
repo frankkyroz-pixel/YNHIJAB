@@ -4,6 +4,7 @@ from io import BytesIO
 from models.laporan_pdf import buat_pdf_laporan_penjualan
 from produk_excel import produk_excel_bp
 from barang_masuk_excel import barang_masuk_excel_bp
+from barcode_label import barcode_label_bp
 import os
 import uuid
 from datetime import datetime
@@ -14,6 +15,7 @@ app = Flask(__name__)
 # Fitur Import / Export Excel produk
 app.register_blueprint(produk_excel_bp)
 app.register_blueprint(barang_masuk_excel_bp)
+app.register_blueprint(barcode_label_bp)
 
 
 # =========================================================
@@ -206,12 +208,47 @@ def dashboard():
 # PRODUK
 # =========================================================
 
+# =========================================================
+# PRODUK
+# Ganti SELURUH fungsi produk() yang lama di app.py dengan blok ini.
+# (dua fungsi kecil _status_varian dan _status_produk ikut ditempel
+#  tepat di atas @app.route("/produk"))
+# =========================================================
+
+# Dipakai kalau kolom stok_minimum kosong
+STOK_MINIMUM_DEFAULT = 5
+
+
+def _status_varian(stok, stok_minimum):
+    """Status satu warna: habis / menipis / aman."""
+    if stok <= 0:
+        return "habis"
+    if stok <= stok_minimum:
+        return "menipis"
+    return "aman"
+
+
+def _status_produk(daftar_varian):
+    """Status satu produk dari semua warnanya."""
+    if not daftar_varian:
+        return "kosong"                      # belum punya varian warna
+
+    status = [v["status"] for v in daftar_varian]
+
+    if all(s == "habis" for s in status):
+        return "habis"                       # semua warna habis
+    if any(s in ("habis", "menipis") for s in status):
+        return "menipis"                     # minimal satu warna perlu restok
+    return "aman"
+
+
 @app.route("/produk")
 def produk():
     conn = get_db_connection()
     cursor = conn.cursor(dictionary=True)
 
     try:
+        # ---------------- Kartu ringkasan ----------------
         cursor.execute("""
             SELECT COUNT(*) AS total_produk
             FROM produk
@@ -233,6 +270,15 @@ def produk():
         stok_menipis = cursor.fetchone()["stok_menipis"]
 
         cursor.execute("""
+            SELECT COUNT(*) AS pesanan_hari_ini
+            FROM pesanan
+            WHERE DATE(tanggal) = CURDATE()
+              AND STATUS != 'dibatalkan'
+        """)
+        pesanan_hari_ini = cursor.fetchone()["pesanan_hari_ini"]
+
+        # ---------------- Produk + varian (satu baris per varian) ----------------
+        cursor.execute("""
             SELECT p.id_produk,
                    p.kode_produk,
                    p.nama_produk,
@@ -242,6 +288,7 @@ def produk():
                    k.nama_kategori,
                    w.nama_warna,
                    COALESCE(sb.stok, 0) AS stok,
+                   COALESCE(sb.stok_minimum, 5) AS stok_minimum,
                    r.kode_rak AS rak
             FROM produk p
             LEFT JOIN kategori k
@@ -255,10 +302,58 @@ def produk():
             LEFT JOIN rak r
                 ON sb.id_rak = r.id_rak
             WHERE p.status = 'Aktif'
-            ORDER BY p.id_produk DESC
+            ORDER BY p.id_produk DESC, w.nama_warna ASC
         """)
-        data_produk = cursor.fetchall()
+        baris_produk = cursor.fetchall()
 
+        # ---------------- Kelompokkan per produk ----------------
+        # dict menjaga urutan masuk, jadi produk terbaru tetap di atas
+        kelompok = {}
+
+        for b in baris_produk:
+            id_produk = b["id_produk"]
+
+            if id_produk not in kelompok:
+                kelompok[id_produk] = {
+                    "id_produk": id_produk,
+                    "kode_produk": b["kode_produk"],
+                    "nama_produk": b["nama_produk"],
+                    "harga_jual": float(b["harga_jual"] or 0),
+                    "gambar": b["gambar"],
+                    "nama_kategori": b["nama_kategori"] or "Tanpa kategori",
+                    "varian": []
+                }
+
+            # produk tanpa warna: baris ini hanya membawa data produk
+            if b["nama_warna"]:
+                stok = int(b["stok"] or 0)
+                minimum = int(b["stok_minimum"] or STOK_MINIMUM_DEFAULT)
+
+                kelompok[id_produk]["varian"].append({
+                    "warna": b["nama_warna"],
+                    "stok": stok,
+                    "rak": b["rak"] or "-",
+                    "status": _status_varian(stok, minimum)
+                })
+
+        data_produk = []
+
+        for item in kelompok.values():
+            varian = item["varian"]
+
+            item["jumlah_varian"] = len(varian)
+            item["total_stok"] = sum(v["stok"] for v in varian)
+            item["status"] = _status_produk(varian)
+
+            # teks untuk kolom pencarian (nama, kode, kategori, nama warna)
+            item["cari"] = " ".join(
+                [item["nama_produk"], item["kode_produk"], item["nama_kategori"]]
+                + [v["warna"] for v in varian]
+            ).lower()
+
+            data_produk.append(item)
+
+        # ---------------- Dropdown form ----------------
         cursor.execute("""
             SELECT id_kategori,
                    nama_kategori
@@ -282,14 +377,13 @@ def produk():
             warna=data_warna,
             total_produk=total_produk,
             total_stok=total_stok,
+            pesanan_hari_ini=pesanan_hari_ini,
             stok_menipis=stok_menipis
         )
 
     finally:
         cursor.close()
         conn.close()
-
-
 @app.route("/produk/tambah", methods=["POST"])
 def tambah_produk():
     nama_produk = request.form["nama_produk"]
@@ -1075,76 +1169,56 @@ def update_pesanan(id_pesanan):
                     f"{item['id_varian']} tidak ditemukan."
                 )
 
+        
         # -----------------------------------------------------
-        # 4. CEK DATA BARU
+        # 4. CEK DATA BARU DAN GABUNGKAN VARIAN SAMA
         # -----------------------------------------------------
 
-        varian_dipakai = set()
+        varian_dipakai = {}
         data_barang_baru = []
         total_harga_baru = 0
 
-        for id_varian_text, jumlah_text in zip(
-            id_varian_list,
-            jumlah_list
-        ):
+        for id_varian_text, jumlah_text in zip(id_varian_list, jumlah_list):
+
+            if not id_varian_text or not jumlah_text:
+                raise Exception("Varian dan jumlah wajib diisi.")
 
             id_varian = int(id_varian_text)
             jumlah = int(jumlah_text)
 
-            if id_varian in varian_dipakai:
-                raise Exception(
-                    "Varian produk yang sama tidak boleh "
-                    "dipilih dua kali."
-                )
-
-            varian_dipakai.add(id_varian)
-
             if jumlah <= 0:
-                raise Exception(
-                    "Jumlah pesanan harus lebih dari 0."
-                )
+                raise Exception("Jumlah harus lebih dari 0.")
+
+            varian_dipakai[id_varian] = (
+                varian_dipakai.get(id_varian, 0) + jumlah
+            )
+
+        for id_varian, jumlah in varian_dipakai.items():
 
             cursor.execute("""
-                SELECT p.harga_jual,
-                       sb.stok
-
+                SELECT p.harga_jual, sb.stok
                 FROM varian_produk vp
-
-                JOIN produk p
-                    ON vp.id_produk = p.id_produk
-
-                JOIN stok_barang sb
-                    ON vp.id_varian = sb.id_varian
-
+                JOIN produk p ON vp.id_produk = p.id_produk
+                JOIN stok_barang sb ON vp.id_varian = sb.id_varian
                 WHERE vp.id_varian = %s
-
                 FOR UPDATE
             """, (id_varian,))
 
             data_varian = cursor.fetchone()
 
             if not data_varian:
-                raise Exception(
-                    "Varian produk atau stok tidak ditemukan."
-                )
+                raise Exception("Varian atau stok tidak ditemukan.")
 
-            harga_jual = float(
-                data_varian["harga_jual"] or 0
-            )
-
-            stok_tersedia = int(
-                data_varian["stok"] or 0
-            )
+            harga_jual = float(data_varian["harga_jual"] or 0)
+            stok_tersedia = int(data_varian["stok"] or 0)
 
             if jumlah > stok_tersedia:
                 raise Exception(
-                    f"Stok tidak cukup. "
-                    f"Stok tersedia: {stok_tersedia}, "
-                    f"jumlah yang diminta: {jumlah}."
+                    f"Stok tidak cukup. Tersedia: {stok_tersedia}, "
+                    f"diminta: {jumlah}."
                 )
 
             subtotal = harga_jual * jumlah
-
             total_harga_baru += subtotal
 
             data_barang_baru.append({
@@ -1154,6 +1228,9 @@ def update_pesanan(id_pesanan):
                 "subtotal": subtotal
             })
 
+        # -----------------------------------------------------
+        # 5. HAPUS BARANG KELUAR LAMA
+        # ... (lanjut seperti kode kamu)
         # -----------------------------------------------------
         # 5. HAPUS BARANG KELUAR LAMA
         # -----------------------------------------------------
