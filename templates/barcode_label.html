@@ -7,6 +7,198 @@
 
     <link rel="stylesheet"
           href="{{ url_for('static', filename='css/barcode_label.css') }}">
+    <style>
+        /* ===== Petak per produk ===== */
+        .bc-bar {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 12px 20px;
+            border-bottom: 1px solid #F0DDE0;
+            background: #FDF7F8;
+            font-size: 13px;
+            color: #8A6F75;
+        }
+
+        .bc-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+            gap: 14px;
+            padding: 18px 20px;
+            align-content: start;
+        }
+        .bc-grid .empty { grid-column: 1 / -1; }
+
+        .bc-group { display: block; }
+        .bc-group[hidden] { display: none; }
+
+        /* petak: kotak centang di kiri, teks di tengah, jumlah varian di kanan */
+        .bc-head {
+            display: grid;
+            grid-template-columns: 22px 1fr auto;
+            grid-template-areas:
+                "cek nama  jml"
+                "cek kode  pil";
+            align-items: center;
+            column-gap: 12px;
+            row-gap: 2px;
+            padding: 14px 16px;
+            border: 1px solid #F0DDE0;
+            border-radius: 12px;
+            background: #ffffff;
+            text-align: left;
+            cursor: pointer;
+            transition: transform 0.15s ease, box-shadow 0.15s ease,
+                        border-color 0.15s ease, background 0.15s ease;
+        }
+        .bc-head:hover, .bc-head:focus-visible {
+            outline: none;
+            transform: translateY(-1px);
+            border-color: #E3AEB6;
+            box-shadow: 0 6px 16px rgba(74, 51, 56, 0.10);
+        }
+        .bc-group.ada-pilihan .bc-head {
+            border-color: #D58A94;
+            background: #FDF1F3;
+        }
+
+        .bc-head .cek-produk { grid-area: cek; margin: 0; align-self: center; }
+
+        .bc-head .bc-nama {
+            grid-area: nama;
+            min-width: 0;
+            font-weight: 700;
+            font-size: 14px;
+            color: #4A3338;
+            text-transform: capitalize;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .bc-head .bc-kodeprod {
+            grid-area: kode;
+            font-size: 12px;
+            color: #8A6F75;
+        }
+        .bc-head .bc-jml {
+            grid-area: jml;
+            padding: 2px 10px;
+            border-radius: 999px;
+            background: #FBEFF1;
+            color: #B65F6C;
+            font-size: 12px;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+        .bc-head .bc-dipilih {
+            grid-area: pil;
+            justify-self: end;
+            padding: 2px 10px;
+            border-radius: 999px;
+            background: #D58A94;
+            color: #ffffff;
+            font-size: 11px;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+        .bc-head .bc-dipilih:empty { display: none; }
+
+        /* daftar warna: disimpan tersembunyi, tampil di dalam panel */
+        .bc-group .bc-isi { display: none; }
+        .bc-panel .bc-isi { display: block; }
+
+        .bc-var {
+            display: grid;
+            grid-template-columns: 32px 1fr 1.3fr 80px;
+            align-items: center;
+            gap: 10px;
+            padding: 10px 6px;
+            border-top: 1px solid #F6E9EB;
+            font-size: 14px;
+        }
+        .bc-var:first-child { border-top: none; }
+        .bc-var.nonaktif { opacity: 0.55; }
+
+        /* ===== Panel warna ===== */
+        .bc-panel-latar {
+            position: fixed;
+            inset: 0;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            background: rgba(74, 51, 56, 0.4);
+            z-index: 900;
+        }
+        .bc-panel-latar.tampil { display: flex; }
+
+        .bc-panel {
+            display: flex;
+            flex-direction: column;
+            width: 520px;
+            max-width: 94vw;
+            max-height: 82vh;
+            background: #ffffff;
+            border-radius: 16px;
+            box-shadow: 0 15px 40px rgba(74, 51, 56, 0.22);
+        }
+        .bc-panel-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 12px;
+            padding: 20px 22px 12px;
+        }
+        .bc-panel-head h3 {
+            margin: 0;
+            font-size: 19px;
+            color: #4A3338;
+            text-transform: capitalize;
+        }
+        .bc-panel-head p { margin: 4px 0 0; font-size: 13px; color: #8A6F75; }
+        .bc-panel-x {
+            width: 32px; height: 32px;
+            border: none; border-radius: 50%;
+            background: #FBEFF1; color: #4A3338;
+            font-size: 18px; cursor: pointer;
+        }
+        .bc-panel-body { flex: 1; overflow-y: auto; padding: 0 22px 8px; }
+        .bc-panel-foot {
+            display: flex;
+            justify-content: space-between;
+            gap: 10px;
+            padding: 14px 22px 18px;
+            border-top: 1px solid #F0DDE0;
+        }
+
+        #modalPratinjau { z-index: 2000; }
+
+        /* ===== Halaman ===== */
+        .pagination {
+            position: sticky;
+            bottom: 0;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
+            padding: 12px 20px;
+            background: #ffffff;
+            border-top: 1px solid #F0DDE0;
+        }
+        .pagination[hidden] { display: none; }
+        .pg-info { font-size: 13px; color: #8A6F75; }
+        .pg-buttons { display: flex; gap: 6px; flex-wrap: wrap; }
+        .pg-buttons button {
+            min-width: 34px; height: 34px; padding: 0 10px;
+            border: 1px solid #F0DDE0; border-radius: 8px;
+            background: #ffffff; color: #4A3338;
+            font-family: inherit; font-size: 13px; cursor: pointer;
+        }
+        .pg-buttons button:hover:not(:disabled):not(.active) { background: #FBEFF1; }
+        .pg-buttons button.active { background: #D58A94; border-color: #D58A94; color: #ffffff; font-weight: 600; }
+        .pg-buttons button:disabled { opacity: 0.4; cursor: not-allowed; }
+        .pg-buttons .pg-titik { align-self: center; color: #8A6F75; }
+    </style>
 </head>
 
 <body>
@@ -185,74 +377,98 @@
 
         <section class="stok-table bc-table">
 
-            <div class="table-header">
-
-                <span>
-                    <input type="checkbox" id="pilihSemua"
-                           onchange="pilihSemuaTampil(this.checked)"
-                           title="Pilih semua yang tampil">
-                </span>
-                <span>Produk</span>
-                <span>Kode</span>
-                <span>Warna</span>
-                <span>Barcode</span>
-                <span>Pratinjau</span>
-
+            <div class="bc-bar">
+                <input type="checkbox" id="pilihSemua"
+                       onchange="pilihSemuaTampil(this.checked)"
+                       title="Pilih semua hasil pencarian">
+                <span id="infoBar">Klik produk untuk melihat warnanya</span>
             </div>
 
-
+            {# kelompokkan varian per produk (urutan tetap) #}
+            {% set ns = namespace(grup={}, urut=[]) %}
             {% for item in varian %}
+                {% if item.kode_produk not in ns.grup %}
+                    {% set _ = ns.urut.append(item.kode_produk) %}
+                    {% set _ = ns.grup.update({item.kode_produk: []}) %}
+                {% endif %}
+                {% set _ = ns.grup[item.kode_produk].append(item) %}
+            {% endfor %}
 
-            <div class="stok-row bc-row {% if not item.bisa_cetak %}nonaktif{% endif %}">
+            <div class="bc-grid" id="bcGrid">
 
-                <div>
-                    <input
-                        type="checkbox"
-                        class="cek-varian"
-                        name="id_varian"
-                        form="formCetak"
-                        value="{{ item.id_varian }}"
-                        onchange="hitungTerpilih()"
-                        {% if not item.bisa_cetak %}disabled{% endif %}
-                    >
+            {% for kode in ns.urut %}
+            {% set daftar = ns.grup[kode] %}
+
+            <div class="bc-group"
+                 data-cari="{{ (daftar[0].nama_produk ~ ' ' ~ (kode or ''))|lower }}">
+
+                <div class="bc-head" role="button" tabindex="0" aria-haspopup="dialog">
+
+                    <input type="checkbox" class="cek-produk"
+                           title="Pilih semua warna produk ini"
+                           {% if not daftar|selectattr('bisa_cetak')|list %}disabled{% endif %}>
+
+                    <span class="bc-dipilih"></span>
+
+                    <div class="bc-nama">{{ daftar[0].nama_produk }}</div>
+
+                    <div class="bc-kodeprod">{{ kode or '-' }}</div>
+
+                    <div class="bc-jml">{{ daftar|length }} varian</div>
+
                 </div>
 
-                <div>
-                    <strong>{{ item.nama_produk }}</strong>
-                </div>
+                <div class="bc-isi">
 
-                <div>
-                    {{ item.kode_produk }}
-                </div>
+                    {% for item in daftar %}
 
-                <div>
-                    {{ item.nama_warna }}
-                </div>
+                    <div class="bc-var {% if not item.bisa_cetak %}nonaktif{% endif %}"
+                         data-cari="{{ (item.nama_warna ~ ' ' ~ (item.barcode or ''))|lower }}">
 
-                <div>
-                    {% if item.bisa_cetak %}
-                    <span class="bc-kode">{{ item.barcode }}</span>
-                    {% elif item.barcode %}
-                    <span class="bc-belum">Tidak valid (karakter tidak didukung)</span>
-                    {% else %}
-                    <span class="bc-belum">Belum ada (kode produk kosong)</span>
-                    {% endif %}
-                </div>
+                        <div>
+                            <input
+                                type="checkbox"
+                                class="cek-varian"
+                                name="id_varian"
+                                form="formCetak"
+                                value="{{ item.id_varian }}"
+                                onchange="hitungTerpilih()"
+                                {% if not item.bisa_cetak %}disabled{% endif %}
+                            >
+                        </div>
 
-                <div>
-                    {% if item.bisa_cetak %}
-                    <button
-                        type="button"
-                        class="btn-link"
-                        data-id="{{ item.id_varian }}"
-                        data-produk="{{ item.nama_produk }}"
-                        data-warna="{{ item.nama_warna }}"
-                        data-barcode="{{ item.barcode }}"
-                        onclick="bukaPratinjau(this)"
-                    >
-                        Lihat
-                    </button>
-                    {% endif %}
+                        <div>{{ item.nama_warna }}</div>
+
+                        <div>
+                            {% if item.bisa_cetak %}
+                            <span class="bc-kode">{{ item.barcode }}</span>
+                            {% elif item.barcode %}
+                            <span class="bc-belum">Tidak valid (karakter tidak didukung)</span>
+                            {% else %}
+                            <span class="bc-belum">Belum ada (kode produk kosong)</span>
+                            {% endif %}
+                        </div>
+
+                        <div>
+                            {% if item.bisa_cetak %}
+                            <button
+                                type="button"
+                                class="btn-link"
+                                data-id="{{ item.id_varian }}"
+                                data-produk="{{ item.nama_produk }}"
+                                data-warna="{{ item.nama_warna }}"
+                                data-barcode="{{ item.barcode }}"
+                                onclick="bukaPratinjau(this)"
+                            >
+                                Lihat
+                            </button>
+                            {% endif %}
+                        </div>
+
+                    </div>
+
+                    {% endfor %}
+
                 </div>
 
             </div>
@@ -265,9 +481,39 @@
 
             {% endfor %}
 
+            </div>
+
+            <div class="pagination" id="pagination" hidden>
+                <span class="pg-info" id="pgInfo"></span>
+                <div class="pg-buttons" id="pgButtons"></div>
+            </div>
+
         </section>
 
     </main>
+
+
+    <!-- PANEL WARNA -->
+    <div class="bc-panel-latar" id="bcPanelLatar">
+        <div class="bc-panel" role="dialog" aria-modal="true" aria-labelledby="bcPanelNama">
+
+            <div class="bc-panel-head">
+                <div>
+                    <h3 id="bcPanelNama"></h3>
+                    <p id="bcPanelKode"></p>
+                </div>
+                <button type="button" class="bc-panel-x" id="bcPanelTutup" aria-label="Tutup">×</button>
+            </div>
+
+            <div class="bc-panel-body" id="bcPanelBody"></div>
+
+            <div class="bc-panel-foot">
+                <button type="button" class="reset" id="bcPanelPilih">Pilih semua warna</button>
+                <button type="button" class="btn-primary" id="bcPanelSelesai">Selesai</button>
+            </div>
+
+        </div>
+    </div>
 
 
     <!-- PRATINJAU -->
@@ -284,32 +530,174 @@
 
     <script>
 
-        function barisTampil() {
-            return Array.from(document.querySelectorAll(".bc-row"))
-                .filter(row => row.style.display !== "none");
+        /* ===== KELOMPOK PRODUK + CARI + HALAMAN ===== */
+
+        const PER_HALAMAN = 18;     // jumlah produk (petak) per halaman
+        let halaman = 1;
+        let hasilCari = [];         // [{g, cocok:[elemen .bc-var]}]
+
+        const semuaGrup =
+            Array.from(document.querySelectorAll(".bc-group"));
+
+        // daftar warna tiap produk; dipindah ke panel saat dibuka,
+        // jadi disimpan agar tetap bisa dijangkau
+        semuaGrup.forEach(function (g) {
+            g._isi = g.querySelector(".bc-isi");
+        });
+
+
+        function hitungHasil() {
+
+            const kw =
+                document.getElementById("searchBarcode")
+                .value
+                .toLowerCase()
+                .trim();
+
+            hasilCari = [];
+
+            semuaGrup.forEach(function (g) {
+
+                const namaCocok = !kw || g.dataset.cari.includes(kw);
+
+                const cocok = Array.from(g._isi.querySelectorAll(".bc-var"))
+                    .filter(function (v) {
+                        return namaCocok || v.dataset.cari.includes(kw);
+                    });
+
+                if (cocok.length) {
+                    hasilCari.push({ g: g, cocok: cocok });
+                }
+
+            });
+
+            return kw;
+
+        }
+
+
+        function tombolHalaman(teks, tujuan, opsi) {
+
+            const b = document.createElement("button");
+
+            b.type = "button";
+            b.textContent = teks;
+
+            if (opsi && opsi.nonaktif) b.disabled = true;
+            if (opsi && opsi.aktif) b.classList.add("active");
+
+            b.addEventListener("click", function () {
+                halaman = tujuan;
+                terapkan(false);
+                const area = document.querySelector(".bc-table");
+                if (area) area.scrollTop = 0;
+            });
+
+            return b;
+
+        }
+
+
+        function terapkan(resetHalaman) {
+
+            if (resetHalaman) halaman = 1;
+
+            const kw = hitungHasil();
+
+            const totalHalaman =
+                Math.max(1, Math.ceil(hasilCari.length / PER_HALAMAN));
+
+            if (halaman > totalHalaman) halaman = totalHalaman;
+
+            const awal = (halaman - 1) * PER_HALAMAN;
+            const akhir = awal + PER_HALAMAN;
+
+            semuaGrup.forEach(function (g) {
+                g.hidden = true;
+            });
+
+            hasilCari.slice(awal, akhir).forEach(function (h) {
+
+                h.g.hidden = false;
+
+                h.g._isi.querySelectorAll(".bc-var").forEach(function (v) {
+                    v.style.display = h.cocok.includes(v) ? "grid" : "none";
+                });
+
+            });
+
+            const jumlahVarian = hasilCari.reduce(function (n, h) {
+                return n + h.cocok.length;
+            }, 0);
+
+            const bar = document.getElementById("pagination");
+            const info = document.getElementById("pgInfo");
+            const tombol = document.getElementById("pgButtons");
+
+            document.getElementById("infoBar").textContent =
+                semuaGrup.length === 0
+                    ? ""
+                    : hasilCari.length + " produk · " +
+                      jumlahVarian + " varian";
+
+            if (semuaGrup.length === 0) {
+                bar.hidden = true;
+                return;
+            }
+
+            bar.hidden = false;
+
+            info.textContent = hasilCari.length === 0
+                ? "Tidak ada data yang cocok"
+                : "Menampilkan produk " + (awal + 1) + "–" +
+                  Math.min(akhir, hasilCari.length) +
+                  " dari " + hasilCari.length;
+
+            tombol.innerHTML = "";
+
+            if (totalHalaman > 1) {
+
+                tombol.appendChild(
+                    tombolHalaman("‹", halaman - 1, { nonaktif: halaman === 1 })
+                );
+
+                let sebelumnya = 0;
+
+                for (let i = 1; i <= totalHalaman; i++) {
+
+                    if (i !== 1 && i !== totalHalaman &&
+                        Math.abs(i - halaman) > 1) {
+                        continue;
+                    }
+
+                    if (i - sebelumnya > 1) {
+                        const t = document.createElement("span");
+                        t.className = "pg-titik";
+                        t.textContent = "…";
+                        tombol.appendChild(t);
+                    }
+
+                    tombol.appendChild(
+                        tombolHalaman(String(i), i, { aktif: i === halaman })
+                    );
+
+                    sebelumnya = i;
+
+                }
+
+                tombol.appendChild(
+                    tombolHalaman("›", halaman + 1, { nonaktif: halaman === totalHalaman })
+                );
+
+            }
+
+            hitungTerpilih();
+
         }
 
 
         function cariBarcode() {
-
-            const keyword =
-                document.getElementById("searchBarcode")
-                .value
-                .toLowerCase();
-
-            document.querySelectorAll(".bc-row").forEach(row => {
-
-                const text = row.innerText.toLowerCase();
-
-                row.style.display =
-                    text.includes(keyword)
-                    ? "grid"
-                    : "none";
-
-            });
-
-            document.getElementById("pilihSemua").checked = false;
-
+            terapkan(true);
         }
 
 
@@ -324,28 +712,189 @@
             document.getElementById("tombolCetak").disabled =
                 jumlah === 0;
 
-        }
+            // status kotak centang + penghitung di tiap produk
+            semuaGrup.forEach(function (g) {
 
+                const bisa = Array.from(g._isi.querySelectorAll(".cek-varian"))
+                    .filter(function (c) { return !c.disabled; });
 
-        /* Hanya mengubah baris yang sedang tampil (hasil pencarian) */
+                const dicek = bisa.filter(function (c) { return c.checked; });
 
-        function pilihSemuaTampil(nilai) {
+                const cekProduk = g.querySelector(".cek-produk");
 
-            barisTampil().forEach(row => {
+                cekProduk.checked =
+                    bisa.length > 0 && dicek.length === bisa.length;
 
-                const cek = row.querySelector(".cek-varian");
+                cekProduk.indeterminate =
+                    dicek.length > 0 && dicek.length < bisa.length;
 
-                if (cek && !cek.disabled) {
-                    cek.checked = nilai;
-                }
+                g.classList.toggle("ada-pilihan", dicek.length > 0);
+
+                g.querySelector(".bc-dipilih").textContent =
+                    dicek.length ? dicek.length + " dipilih" : "";
 
             });
 
-            document.getElementById("pilihSemua").checked = nilai;
+            // kotak "pilih semua hasil"
+            const semuaCocok = [];
+
+            hasilCari.forEach(function (h) {
+                h.cocok.forEach(function (v) {
+                    const c = v.querySelector(".cek-varian");
+                    if (c && !c.disabled) semuaCocok.push(c);
+                });
+            });
+
+            document.getElementById("pilihSemua").checked =
+                semuaCocok.length > 0 &&
+                semuaCocok.every(function (c) { return c.checked; });
+
+        }
+
+
+        /* Pilih / kosongkan semua hasil pencarian (semua halaman) */
+
+        function pilihSemuaTampil(nilai) {
+
+            hasilCari.forEach(function (h) {
+                h.cocok.forEach(function (v) {
+
+                    const c = v.querySelector(".cek-varian");
+
+                    if (c && !c.disabled) c.checked = nilai;
+
+                });
+            });
 
             hitungTerpilih();
 
         }
+
+
+        /* ===== Panel warna ===== */
+
+        let grupAktif = null;
+
+        function pilihGrup(g, nilai) {
+
+            g._isi.querySelectorAll(".bc-var").forEach(function (v) {
+
+                if (v.style.display === "none") return;
+
+                const c = v.querySelector(".cek-varian");
+
+                if (c && !c.disabled) c.checked = nilai;
+
+            });
+
+            hitungTerpilih();
+
+        }
+
+        function bukaPanel(g) {
+
+            grupAktif = g;
+
+            document.getElementById("bcPanelNama").textContent =
+                g.querySelector(".bc-nama").textContent;
+
+            document.getElementById("bcPanelKode").textContent =
+                g.querySelector(".bc-kodeprod").textContent +
+                " · " + g.querySelector(".bc-jml").textContent;
+
+            document.getElementById("bcPanelBody").appendChild(g._isi);
+
+            document.getElementById("bcPanelLatar")
+                .classList.add("tampil");
+
+        }
+
+        function tutupPanel() {
+
+            if (!grupAktif) return;
+
+            // kembalikan daftar warna ke petaknya
+            grupAktif.appendChild(grupAktif._isi);
+            grupAktif = null;
+
+            document.getElementById("bcPanelLatar")
+                .classList.remove("tampil");
+
+        }
+
+        document.getElementById("bcPanelTutup")
+            .addEventListener("click", tutupPanel);
+
+        document.getElementById("bcPanelSelesai")
+            .addEventListener("click", tutupPanel);
+
+        document.getElementById("bcPanelPilih")
+            .addEventListener("click", function () {
+
+                if (!grupAktif) return;
+
+                const bisa = Array.from(
+                    grupAktif._isi.querySelectorAll(".bc-var")
+                ).filter(function (v) {
+                    return v.style.display !== "none";
+                }).map(function (v) {
+                    return v.querySelector(".cek-varian");
+                }).filter(function (c) {
+                    return c && !c.disabled;
+                });
+
+                const semuaDicek =
+                    bisa.length > 0 && bisa.every(function (c) { return c.checked; });
+
+                pilihGrup(grupAktif, !semuaDicek);
+
+            });
+
+        document.getElementById("bcPanelLatar")
+            .addEventListener("click", function (e) {
+                if (e.target.id === "bcPanelLatar") tutupPanel();
+            });
+
+        document.addEventListener("keydown", function (e) {
+            if (e.key === "Escape" && grupAktif &&
+                !document.getElementById("modalPratinjau")
+                    .classList.contains("tampil")) {
+                tutupPanel();
+            }
+        });
+
+
+        /* Klik petak produk: buka panel warna */
+
+        semuaGrup.forEach(function (g) {
+
+            const kepala = g.querySelector(".bc-head");
+
+            kepala.addEventListener("click", function (e) {
+
+                if (e.target.closest("input")) return;
+
+                bukaPanel(g);
+
+            });
+
+            kepala.addEventListener("keydown", function (e) {
+
+                if (e.target.closest("input")) return;
+
+                if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    bukaPanel(g);
+                }
+
+            });
+
+            // kotak centang di petak: pilih semua warna yang tampil
+            g.querySelector(".cek-produk").addEventListener("change", function () {
+                pilihGrup(g, this.checked);
+            });
+
+        });
 
 
         function bukaPratinjau(tombol) {
@@ -400,7 +949,7 @@
 
             });
 
-        hitungTerpilih();
+        terapkan(true);
 
     </script>
 

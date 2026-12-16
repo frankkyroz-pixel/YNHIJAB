@@ -209,11 +209,6 @@
                     <input type="file" id="fileImportExcel" accept=".xlsx" hidden>
                 </div>
 
-                <div class="view-toggle" role="group" aria-label="Tampilan produk">
-                    <button type="button" class="active" data-view="kartu">Kartu</button>
-                    <button type="button" data-view="tabel">Tabel</button>
-                </div>
-
                 <button
                     class="add"
                     type="button"
@@ -1211,13 +1206,8 @@
 
         (function () {
 
-            let tersimpan = "kartu";
-
-            try {
-                tersimpan = localStorage.getItem("produkTampilan") || "kartu";
-            } catch (e) {}
-
-            setTampilan(tersimpan === "tabel" ? "tabel" : "kartu");
+            // tampilan dikunci ke tabel
+            setTampilan("kartu");
 
         })();
 

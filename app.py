@@ -5,6 +5,7 @@ from models.laporan_pdf import buat_pdf_laporan_penjualan
 from produk_excel import produk_excel_bp
 from barang_masuk_excel import barang_masuk_excel_bp
 from barcode_label import barcode_label_bp
+from stok_excel import stok_excel_bp
 import os
 import uuid
 from datetime import datetime
@@ -16,6 +17,7 @@ app = Flask(__name__)
 app.register_blueprint(produk_excel_bp)
 app.register_blueprint(barang_masuk_excel_bp)
 app.register_blueprint(barcode_label_bp)
+app.register_blueprint(stok_excel_bp)
 
 
 # =========================================================
@@ -3066,7 +3068,14 @@ def stok():
                 ON sb.id_rak =
                    r.id_rak
 
-            ORDER BY p.nama_produk ASC
+                        ORDER BY
+                CASE
+                    WHEN sb.stok <= 0 THEN 0
+                    WHEN sb.stok <= sb.stok_minimum THEN 1
+                    ELSE 2
+                END,
+                sb.stok ASC,
+                p.nama_produk ASC
         """)
 
         data_stok = cursor.fetchall()
@@ -3105,10 +3114,21 @@ def stok():
         stok_menipis = cursor.fetchone()[
             "stok_menipis"
         ]
+        cursor.execute("""
+            SELECT id_rak,
+                   kode_rak,
+                   nama_rak
+            FROM rak
+            ORDER BY kode_rak
+        """)
+
+        data_rak = cursor.fetchall()
+
 
         return render_template(
             "stok.html",
             stok=data_stok,
+            rak=data_rak,
             total_varian=total_varian,
             total_stok=total_stok,
             stok_menipis=stok_menipis

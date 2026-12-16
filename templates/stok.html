@@ -7,6 +7,44 @@
 
     <link rel="stylesheet"
           href="{{ url_for('static', filename='css/stok.css') }}">
+    <style>
+        .pagination {
+            position: sticky;
+            bottom: 0;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
+            padding: 12px 20px;
+            background: #ffffff;
+            border-top: 1px solid #F0DDE0;
+        }
+        .pagination[hidden] { display: none; }
+        .pg-info { font-size: 13px; color: #8A6F75; }
+        .pg-buttons { display: flex; gap: 6px; flex-wrap: wrap; }
+        .pg-buttons button {
+            min-width: 34px;
+            height: 34px;
+            padding: 0 10px;
+            border: 1px solid #F0DDE0;
+            border-radius: 8px;
+            background: #ffffff;
+            color: #4A3338;
+            font-family: inherit;
+            font-size: 13px;
+            cursor: pointer;
+        }
+        .pg-buttons button:hover:not(:disabled):not(.active) { background: #FBEFF1; }
+        .pg-buttons button.active {
+            background: #D58A94;
+            border-color: #D58A94;
+            color: #ffffff;
+            font-weight: 600;
+        }
+        .pg-buttons button:disabled { opacity: 0.4; cursor: not-allowed; }
+        .pg-buttons .pg-titik { align-self: center; color: #8A6F75; }
+    </style>
 </head>
 
 <body>
@@ -138,6 +176,20 @@
                 Reset Filter
             </button>
 
+            <div class="excel-actions">
+                <button class="reset btn-template" type="button"
+                    onclick="window.location.href='{{ url_for('stok_excel.template_stok_excel') }}'">
+                    ⬇ Template Excel
+                </button>
+                <button class="reset btn-export" type="button"
+                    onclick="window.location.href='{{ url_for('stok_excel.export_stok_excel') }}'">
+                    ⬇ Export Excel
+                </button>
+                <button class="reset btn-import" type="button" id="btnBukaImport">
+                    ⬆ Import Excel
+                </button>
+            </div>
+
         </section>
 
 
@@ -202,90 +254,224 @@
 
             {% endfor %}
 
+            <div class="pagination" id="pagination" hidden>
+                <span class="pg-info" id="pgInfo"></span>
+                <div class="pg-buttons" id="pgButtons"></div>
+            </div>
+
         </section>
 
     </main>
 
 
+    <!-- MODAL IMPORT EXCEL -->
+    <div class="excel-modal" id="importModal">
+        <div class="excel-modal-box">
+
+            <div id="importForm">
+                <h3>Import Stok dari Excel</h3>
+                <p class="excel-info">
+                    Bisa langsung pakai file export BoxHero atau template.
+                    Kategori dan warna yang belum ada dibuat otomatis.
+                    Varian yang sudah ada dilewati (stoknya tidak diubah).
+                </p>
+
+
+                <label for="importFile">File Excel (.xlsx)</label>
+                <input type="file" id="importFile" accept=".xlsx">
+
+                <p class="excel-error" id="importError" hidden></p>
+
+                <div class="excel-modal-actions">
+                    <button type="button" class="excel-batal" id="btnBatalImport">Batal</button>
+                    <button type="button" class="excel-jalan" id="btnJalankanImport">Import</button>
+                </div>
+            </div>
+
+            <div id="importHasil" hidden>
+                <h3 id="hasilJudul">Hasil Import</h3>
+                <p id="hasilPesan"></p>
+
+                <div class="excel-blok" id="hasilKategori" hidden>
+                    <strong>Kategori baru dibuat:</strong>
+                    <ul id="hasilKategoriList"></ul>
+                </div>
+
+                <div class="excel-blok" id="hasilGagal" hidden>
+                    <strong>Baris dilewati:</strong>
+                    <ul id="hasilGagalList"></ul>
+                    <small id="hasilGagalCatatan"></small>
+                </div>
+
+                <div class="excel-blok" id="hasilPeringatan" hidden>
+                    <strong>Perlu dicek:</strong>
+                    <ul id="hasilPeringatanList"></ul>
+                </div>
+
+                <div class="excel-modal-actions">
+                    <button type="button" class="excel-jalan" id="btnTutupHasil">Tutup</button>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+
     <script>
 
-        function searchStok() {
+        /* ===== PENCARIAN + FILTER + HALAMAN ===== */
+
+        const PER_HALAMAN = 8;
+        let halaman = 1;
+
+        const semuaBaris =
+            Array.from(document.querySelectorAll(".stok-row"));
+
+        function cocok(row) {
 
             const keyword =
                 document.getElementById("searchStok")
                 .value
-                .toLowerCase();
-
-            const rows =
-                document.querySelectorAll(".stok-row");
-
-            rows.forEach(row => {
-
-                const text =
-                    row.innerText.toLowerCase();
-
-                row.style.display =
-                    text.includes(keyword)
-                    ? "grid"
-                    : "none";
-
-            });
-
-        }
-
-
-        function filterStok() {
+                .toLowerCase()
+                .trim();
 
             const filter =
                 document.getElementById("filterStok").value;
 
-            const rows =
-                document.querySelectorAll(".stok-row");
+            const stok = Number(row.dataset.stok);
+            const minimum = Number(row.dataset.minimum);
 
-            rows.forEach(row => {
+            if (keyword && !row.innerText.toLowerCase().includes(keyword)) {
+                return false;
+            }
 
-                const stok =
-                    Number(row.dataset.stok);
+            if (filter === "aman") return stok > minimum;
+            if (filter === "menipis") return stok > 0 && stok <= minimum;
+            if (filter === "habis") return stok === 0;
 
-                const minimum =
-                    Number(row.dataset.minimum);
-
-                let tampil = true;
-
-
-                if (filter === "aman") {
-                    tampil = stok > minimum;
-                }
-
-                if (filter === "menipis") {
-                    tampil =
-                        stok > 0 &&
-                        stok <= minimum;
-                }
-
-                if (filter === "habis") {
-                    tampil = stok === 0;
-                }
-
-
-                row.style.display =
-                    tampil ? "grid" : "none";
-
-            });
+            return true;
 
         }
 
+        function tombolHalaman(teks, tujuan, opsi) {
+
+            const b = document.createElement("button");
+
+            b.type = "button";
+            b.textContent = teks;
+
+            if (opsi && opsi.nonaktif) b.disabled = true;
+            if (opsi && opsi.aktif) b.classList.add("active");
+
+            b.addEventListener("click", function () {
+                halaman = tujuan;
+                terapkan();
+                const area = document.querySelector(".stok-table");
+                if (area) area.scrollTop = 0;
+            });
+
+            return b;
+
+        }
+
+        function terapkan() {
+
+            const hasil = semuaBaris.filter(cocok);
+
+            const totalHalaman =
+                Math.max(1, Math.ceil(hasil.length / PER_HALAMAN));
+
+            if (halaman > totalHalaman) halaman = totalHalaman;
+            if (halaman < 1) halaman = 1;
+
+            const awal = (halaman - 1) * PER_HALAMAN;
+            const akhir = awal + PER_HALAMAN;
+
+            semuaBaris.forEach(function (row) {
+                row.style.display = "none";
+            });
+
+            hasil.slice(awal, akhir).forEach(function (row) {
+                row.style.display = "grid";
+            });
+
+            const bar = document.getElementById("pagination");
+            const info = document.getElementById("pgInfo");
+            const tombol = document.getElementById("pgButtons");
+
+            if (semuaBaris.length === 0) {
+                bar.hidden = true;
+                return;
+            }
+
+            bar.hidden = false;
+
+            info.textContent = hasil.length === 0
+                ? "Tidak ada data yang cocok"
+                : "Menampilkan " + (awal + 1) + "–" +
+                  Math.min(akhir, hasil.length) +
+                  " dari " + hasil.length + " data";
+
+            tombol.innerHTML = "";
+
+            if (totalHalaman <= 1) return;
+
+            tombol.appendChild(
+                tombolHalaman("‹", halaman - 1, { nonaktif: halaman === 1 })
+            );
+
+            // nomor halaman: 1 ... (sekitar halaman aktif) ... terakhir
+            const daftar = [];
+
+            for (let i = 1; i <= totalHalaman; i++) {
+                if (i === 1 || i === totalHalaman ||
+                    Math.abs(i - halaman) <= 1) {
+                    daftar.push(i);
+                }
+            }
+
+            let sebelumnya = 0;
+
+            daftar.forEach(function (i) {
+
+                if (i - sebelumnya > 1) {
+                    const t = document.createElement("span");
+                    t.className = "pg-titik";
+                    t.textContent = "…";
+                    tombol.appendChild(t);
+                }
+
+                tombol.appendChild(
+                    tombolHalaman(String(i), i, { aktif: i === halaman })
+                );
+
+                sebelumnya = i;
+
+            });
+
+            tombol.appendChild(
+                tombolHalaman("›", halaman + 1, { nonaktif: halaman === totalHalaman })
+            );
+
+        }
+
+        function searchStok() {
+            halaman = 1;
+            terapkan();
+        }
+
+        function filterStok() {
+            halaman = 1;
+            terapkan();
+        }
 
         function resetFilter() {
 
             document.getElementById("searchStok").value = "";
-
             document.getElementById("filterStok").value = "semua";
 
-            document.querySelectorAll(".stok-row")
-                .forEach(row => {
-                    row.style.display = "grid";
-                });
+            halaman = 1;
+            terapkan();
 
         }
 
@@ -324,6 +510,133 @@
 
             });
 
+        terapkan();
+
+    </script>
+
+    <script>
+    /* ===== IMPORT EXCEL ===== */
+    (function () {
+
+        const modal = document.getElementById("importModal");
+        const formView = document.getElementById("importForm");
+        const hasilView = document.getElementById("importHasil");
+        const fileInput = document.getElementById("importFile");
+        const errorEl = document.getElementById("importError");
+        const btnJalan = document.getElementById("btnJalankanImport");
+
+        let muatUlang = false;
+
+        function tampilkanDaftar(idBlok, idList, items, formatter) {
+
+            const blok = document.getElementById(idBlok);
+            const list = document.getElementById(idList);
+
+            list.innerHTML = "";
+
+            (items || []).forEach(function (item) {
+                const li = document.createElement("li");
+                li.textContent = formatter(item);      // textContent: aman dari XSS
+                list.appendChild(li);
+            });
+
+            blok.hidden = !(items && items.length);
+
+        }
+
+        function tampilkanHasil(judul, data) {
+
+            document.getElementById("hasilJudul").textContent = judul;
+            document.getElementById("hasilPesan").textContent = data.pesan || "";
+
+            tampilkanDaftar("hasilKategori", "hasilKategoriList",
+                data.kategori_baru, function (k) { return k; });
+
+            tampilkanDaftar("hasilGagal", "hasilGagalList",
+                data.gagal, function (g) {
+                    return "Baris " + g.baris + ": " + g.alasan;
+                });
+
+            document.getElementById("hasilGagalCatatan").textContent =
+                data.gagal_terpotong ? "Hanya sebagian baris yang ditampilkan." : "";
+
+            tampilkanDaftar("hasilPeringatan", "hasilPeringatanList",
+                data.peringatan, function (g) {
+                    return "Baris " + g.baris + ": " + g.alasan;
+                });
+
+            formView.hidden = true;
+            hasilView.hidden = false;
+
+        }
+
+        function buka() {
+            errorEl.hidden = true;
+            fileInput.value = "";
+            formView.hidden = false;
+            hasilView.hidden = true;
+            modal.classList.add("show");
+        }
+
+        function tutup() {
+            modal.classList.remove("show");
+            if (muatUlang) location.reload();   // tabel dirender server
+        }
+
+        function error(teks) {
+            errorEl.textContent = teks;
+            errorEl.hidden = false;
+        }
+
+        document.getElementById("btnBukaImport").addEventListener("click", buka);
+        document.getElementById("btnBatalImport").addEventListener("click", tutup);
+        document.getElementById("btnTutupHasil").addEventListener("click", tutup);
+
+        btnJalan.addEventListener("click", async function () {
+
+            errorEl.hidden = true;
+
+            if (!fileInput.files[0]) { error("Pilih file Excel dulu."); return; }
+
+            const labelAwal = btnJalan.textContent;
+            btnJalan.disabled = true;
+            btnJalan.textContent = "Mengimpor...";
+
+            try {
+
+                const fd = new FormData();
+                fd.append("file_excel", fileInput.files[0]);
+
+                const res = await fetch(
+                    "{{ url_for('stok_excel.import_stok_excel') }}",
+                    { method: "POST", body: fd }
+                );
+
+                let data = null;
+                try { data = await res.json(); } catch (e) {}
+
+                if (!data) {
+                    error("Respons server tidak valid (kode " + res.status + ").");
+                } else if (!data.ok) {
+                    error(data.pesan);
+                } else {
+                    muatUlang = data.jumlah_varian > 0;
+                    tampilkanHasil(
+                        muatUlang ? "Import selesai" : "Tidak ada yang diimpor",
+                        data
+                    );
+                }
+
+            } catch (e) {
+                error("Tidak dapat menghubungi server.");
+            } finally {
+                btnJalan.disabled = false;
+                btnJalan.textContent = labelAwal;
+            }
+
+        });
+
+    })();
     </script>
 
 </body>
