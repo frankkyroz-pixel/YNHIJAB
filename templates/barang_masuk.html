@@ -815,10 +815,10 @@
         }
 
 
-        row.style.display =
+        row.dataset.lolos =
             matchSearch && matchDate
-                ? "grid"
-                : "none";
+                ? "1"
+                : "0";
 
     });
 
@@ -851,6 +851,9 @@
 
     });
 
+    halamanSekarang = 1;
+    tampilkanHalaman();
+
     }
 
     function resetFilter() {
@@ -861,6 +864,121 @@
     }
 
     </script>
+
+
+    <!-- ========================= -->
+    <!-- PAGINATION (slide per 9 data) -->
+    <!-- ========================= -->
+    <style>
+        .pager-bar {
+            position: sticky;
+            bottom: 0;
+            z-index: 2;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 10px 14px;
+            background: #fff;
+            border-top: 1px solid #ecdcdf;
+            font-size: 13px;
+            color: #7a6a6d;
+        }
+        .pager-bar[hidden] { display: none; }
+        .pager-btns { display: flex; align-items: center; gap: 6px; }
+        .pager-btns button {
+            min-width: 32px;
+            height: 32px;
+            padding: 0 10px;
+            border: 1px solid #ecdcdf;
+            border-radius: 6px;
+            background: #fff;
+            color: #6b5459;
+            font-size: 13px;
+            cursor: pointer;
+        }
+        .pager-btns button:hover:not(:disabled) { background: #fbeef0; border-color: #D58A94; }
+        .pager-btns button.aktif { background: #D58A94; border-color: #D58A94; color: #fff; font-weight: 600; }
+        .pager-btns button:disabled { opacity: .45; cursor: default; }
+    </style>
+
+    <script>
+        const PER_HALAMAN = 9;
+        let halamanSekarang = 1;
+
+        function tampilkanHalaman() {
+
+            const tabel = document.querySelector(".incoming-table");
+            const baris = Array.from(tabel.querySelectorAll(".incoming-row"));
+
+            // baris yang lolos filter (default: lolos)
+            const lolos = baris.filter(function (r) { return r.dataset.lolos !== "0"; });
+
+            const totalHalaman = Math.max(1, Math.ceil(lolos.length / PER_HALAMAN));
+
+            if (halamanSekarang > totalHalaman) { halamanSekarang = totalHalaman; }
+            if (halamanSekarang < 1) { halamanSekarang = 1; }
+
+            const mulai = (halamanSekarang - 1) * PER_HALAMAN;
+            const akhir = mulai + PER_HALAMAN;
+
+            baris.forEach(function (r) { r.style.display = "none"; });
+            lolos.slice(mulai, akhir).forEach(function (r) { r.style.display = "grid"; });
+
+            // bar halaman selalu paling bawah
+            let bar = document.getElementById("pagerBar");
+
+            if (!bar) {
+                bar = document.createElement("div");
+                bar.id = "pagerBar";
+                bar.className = "pager-bar";
+            }
+
+            tabel.appendChild(bar);
+            bar.hidden = lolos.length === 0;
+            bar.innerHTML = "";
+
+            const info = document.createElement("span");
+            info.textContent = lolos.length === 0 ? "" :
+                "Menampilkan " + (mulai + 1) + "–" + Math.min(akhir, lolos.length) +
+                " dari " + lolos.length + " data";
+
+            const btns = document.createElement("div");
+            btns.className = "pager-btns";
+
+            function tombol(teks, halaman, aktif, mati) {
+                const b = document.createElement("button");
+                b.type = "button";
+                b.textContent = teks;
+                if (aktif) { b.classList.add("aktif"); }
+                b.disabled = !!mati;
+                b.addEventListener("click", function () {
+                    halamanSekarang = halaman;
+                    tampilkanHalaman();
+                    tabel.scrollTop = 0;
+                });
+                btns.appendChild(b);
+            }
+
+            tombol("‹", halamanSekarang - 1, false, halamanSekarang === 1);
+
+            // nomor halaman: maksimal 5 tombol di sekitar halaman aktif
+            let a = Math.max(1, halamanSekarang - 2);
+            let z = Math.min(totalHalaman, a + 4);
+            a = Math.max(1, z - 4);
+
+            for (let h = a; h <= z; h++) {
+                tombol(String(h), h, h === halamanSekarang, false);
+            }
+
+            tombol("›", halamanSekarang + 1, false, halamanSekarang === totalHalaman);
+
+            bar.appendChild(info);
+            bar.appendChild(btns);
+        }
+    </script>
+
+    <script>filterBarangMasuk();</script>
 
     <!-- ========================= -->
     <!-- JAVASCRIPT IMPORT EXCEL -->

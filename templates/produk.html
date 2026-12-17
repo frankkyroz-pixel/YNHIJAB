@@ -532,17 +532,9 @@
                             Pilih Rak/Lokasi
                         </option>
 
-                        <option value="1">
-                            A01
-                        </option>
-
-                        <option value="2">
-                            A02
-                        </option>
-
-                        <option value="3">
-                            A03
-                        </option>
+                        {% for r in rak %}
+                        <option value="{{ r.id_rak }}">{{ r.kode_rak }}</option>
+                        {% endfor %}
 
                     </select>
 
@@ -642,13 +634,71 @@
                 type="button"
                 class="btn-solid-pink"
                 id="dEdit"
-                disabled
-                title="Fitur edit dibuat di tahap berikutnya"
             >
                 ✎ Edit Produk
             </button>
 
         </div>
+
+    </aside>
+
+
+    <!-- =================================
+         PANEL EDIT PRODUK
+    ================================== -->
+    <aside class="detail-drawer edit-drawer" id="editDrawer" aria-hidden="true">
+
+        <div class="drawer-head">
+            <div>
+                <h2>Edit Produk</h2>
+                <p id="eSub"></p>
+            </div>
+            <button type="button" class="close-panel" id="eTutup" aria-label="Tutup">×</button>
+        </div>
+
+        <form id="editForm" class="edit-form" enctype="multipart/form-data" autocomplete="off">
+
+            <div class="drawer-body">
+
+                <div class="edit-error" id="eError" hidden></div>
+
+                <label class="e-label" for="eNama">Nama produk</label>
+                <input type="text" id="eNama" name="nama_produk" maxlength="100" required>
+
+                <div class="e-row">
+                    <div>
+                        <label class="e-label" for="eKategori">Kategori</label>
+                        <select id="eKategori" name="id_kategori" required></select>
+                    </div>
+                    <div>
+                        <label class="e-label" for="eHarga">Harga jual</label>
+                        <div class="price-input"><span>Rp.</span><input type="text" id="eHarga" name="harga_jual" required></div>
+                    </div>
+                </div>
+
+                <label class="e-label">Foto produk</label>
+                <div class="e-foto">
+                    <div class="e-foto-prev" id="eFotoPrev"></div>
+                    <input type="file" name="gambar" id="eFoto" accept=".jpg,.jpeg,.png,.webp,image/*">
+                </div>
+
+                <h3 class="drawer-judul">Varian warna</h3>
+                <p class="e-note">Stok diubah lewat Barang Masuk / Keluar. Warna hanya bisa dihapus kalau stoknya 0 dan belum pernah dipakai transaksi.</p>
+
+                <div id="eVarian"></div>
+
+                <h3 class="drawer-judul">Tambah varian</h3>
+                <div id="eBaru"></div>
+                <button type="button" class="add-color" id="eTambahBaris">＋ Tambah baris warna</button>
+
+            </div>
+
+            <div class="drawer-foot">
+                <button type="button" class="btn-outline-danger" id="eBatal" style="color:#555;border-color:#ccc">Batal</button>
+                <button type="submit" class="btn-solid-pink" id="eSimpan">Simpan Perubahan</button>
+            </div>
+
+        </form>
 
     </aside>
 
@@ -753,6 +803,57 @@
                 </div>
 
             `;
+
+        }
+
+
+        async function simpanWarna() {
+
+            const input = document.getElementById("inputWarnaBaru");
+            const nama = input.value.trim();
+
+            if (!nama) {
+                input.focus();
+                return;
+            }
+
+            const fd = new FormData();
+            fd.append("nama", nama);
+
+            try {
+                const res = await fetch("/produk/warna/tambah", { method: "POST", body: fd });
+                const data = await res.json();
+
+                if (!data.ok) {
+                    alert(data.pesan);
+                    return;
+                }
+
+                const list = document.querySelector(".warna-list");
+                const ada = list.querySelector('input[value="' + data.id_warna + '"]');
+
+                if (ada) {
+                    ada.checked = true;
+                } else {
+                    const lb = document.createElement("label");
+                    lb.className = "warna-item";
+                    const cb = document.createElement("input");
+                    cb.type = "checkbox";
+                    cb.name = "warna[]";
+                    cb.value = data.id_warna;
+                    cb.checked = true;
+                    const sp = document.createElement("span");
+                    sp.textContent = data.nama_warna;
+                    lb.appendChild(cb);
+                    lb.appendChild(sp);
+                    list.appendChild(lb);
+                }
+
+                document.getElementById("formWarnaBaru").innerHTML = "";
+
+            } catch (e) {
+                alert("Gagal menyimpan warna.");
+            }
 
         }
 
@@ -1202,11 +1303,260 @@
         }
 
 
+        /* ---------- edit produk ---------- */
+
+        const KATEGORI = {{ kategori|tojson }};
+        const WARNA = {{ warna|tojson }};
+        const RAK = {{ rak|tojson }};
+
+        const editDrawer = document.getElementById("editDrawer");
+        const editForm = document.getElementById("editForm");
+        const eError = document.getElementById("eError");
+        let produkDiedit = null;
+
+        function buatSelect(nama, data, nilaiField, labelField, terpilih, kosongTeks) {
+            const sel = document.createElement("select");
+            sel.name = nama;
+            if (kosongTeks !== null) {
+                const o = document.createElement("option");
+                o.value = "";
+                o.textContent = kosongTeks;
+                sel.appendChild(o);
+            }
+            data.forEach(function (d) {
+                const o = document.createElement("option");
+                o.value = d[nilaiField];
+                o.textContent = d[labelField];
+                if (String(d[nilaiField]) === String(terpilih)) { o.selected = true; }
+                sel.appendChild(o);
+            });
+            return sel;
+        }
+
+        function buatInput(nama, tipe, nilai, placeholder, min) {
+            const i = document.createElement("input");
+            i.type = tipe;
+            i.name = nama;
+            i.value = nilai;
+            if (placeholder) { i.placeholder = placeholder; }
+            if (min !== undefined) { i.min = min; }
+            return i;
+        }
+
+        function sel(label, el) {
+            const w = document.createElement("div");
+            w.className = "e-cell";
+            const l = document.createElement("span");
+            l.textContent = label;
+            w.appendChild(l);
+            w.appendChild(el);
+            return w;
+        }
+
+        function tampilError(teks) {
+            eError.textContent = teks;
+            eError.hidden = !teks;
+            if (teks) { eError.scrollIntoView({ block: "nearest" }); }
+        }
+
+        function tambahBarisBaru() {
+            const baris = document.createElement("div");
+            baris.className = "e-var e-var-baru";
+
+            const warna = buatSelect("n_warna[]", WARNA, "id_warna", "nama_warna", "", "Pilih warna");
+            const baru = buatInput("n_warna_baru[]", "text", "", "atau ketik warna baru");
+            const rak = buatSelect("n_rak[]", RAK, "id_rak", "kode_rak", "", null);
+            const stok = buatInput("n_stok[]", "number", "0", "", 0);
+            const min = buatInput("n_min[]", "number", "5", "", 0);
+
+            const hapus = document.createElement("button");
+            hapus.type = "button";
+            hapus.className = "e-x";
+            hapus.textContent = "×";
+            hapus.title = "Buang baris";
+            hapus.addEventListener("click", function () { baris.remove(); });
+
+            baris.appendChild(sel("Warna", warna));
+            baris.appendChild(sel("Warna baru", baru));
+            baris.appendChild(sel("Rak", rak));
+            baris.appendChild(sel("Stok awal", stok));
+            baris.appendChild(sel("Min.", min));
+            baris.appendChild(hapus);
+
+            document.getElementById("eBaru").appendChild(baris);
+        }
+
+        function bukaEdit() {
+
+            const p = PRODUK_BY_ID[produkDibuka];
+            if (!p) { return; }
+
+            produkDiedit = p.id_produk;
+            tampilError("");
+            editForm.reset();
+
+            document.getElementById("eSub").textContent = p.kode_produk + " (kode tidak bisa diubah)";
+            document.getElementById("eNama").value = p.nama_produk;
+            document.getElementById("eHarga").value = Number(p.harga_jual).toLocaleString("id-ID");
+
+            const kat = document.getElementById("eKategori");
+            kat.innerHTML = "";
+            KATEGORI.forEach(function (k) {
+                const o = document.createElement("option");
+                o.value = k.id_kategori;
+                o.textContent = k.nama_kategori;
+                if (k.id_kategori === p.id_kategori) { o.selected = true; }
+                kat.appendChild(o);
+            });
+
+            const prev = document.getElementById("eFotoPrev");
+            prev.innerHTML = "";
+            const gambarKartu = cardEls[p.id_produk] && cardEls[p.id_produk].querySelector("img.pfoto");
+            if (gambarKartu) {
+                const img = document.createElement("img");
+                img.src = gambarKartu.src;
+                prev.appendChild(img);
+            } else {
+                prev.textContent = "Belum ada foto";
+            }
+
+            const wadah = document.getElementById("eVarian");
+            wadah.innerHTML = "";
+
+            if (p.varian.length === 0) {
+                const k = document.createElement("p");
+                k.className = "e-note";
+                k.textContent = "Belum ada varian. Tambahkan di bawah.";
+                wadah.appendChild(k);
+            }
+
+            p.varian.forEach(function (v) {
+                const baris = document.createElement("div");
+                baris.className = "e-var";
+
+                const id = document.createElement("input");
+                id.type = "hidden";
+                id.name = "v_id[]";
+                id.value = v.id_varian;
+
+                const nama = document.createElement("div");
+                nama.className = "e-warna";
+                const dot = document.createElement("span");
+                dot.className = "vdot";
+                dot.style.background = warnaHex(v.warna);
+                nama.appendChild(dot);
+                nama.appendChild(document.createTextNode(v.warna));
+
+                const rak = buatSelect("v_rak[]", RAK, "id_rak", "kode_rak", v.id_rak, null);
+                const min = buatInput("v_min[]", "number", v.stok_minimum, "", 0);
+
+                const stok = document.createElement("div");
+                stok.className = "e-stok";
+                stok.textContent = v.stok;
+
+                const lh = document.createElement("label");
+                lh.className = "e-hapus";
+                const cb = document.createElement("input");
+                cb.type = "checkbox";
+                cb.name = "v_hapus[]";
+                cb.value = v.id_varian;
+                lh.appendChild(cb);
+                lh.appendChild(document.createTextNode(" Hapus"));
+
+                baris.appendChild(id);
+                baris.appendChild(nama);
+                baris.appendChild(sel("Rak", rak));
+                baris.appendChild(sel("Min.", min));
+                baris.appendChild(sel("Stok", stok));
+                baris.appendChild(lh);
+
+                wadah.appendChild(baris);
+            });
+
+            document.getElementById("eBaru").innerHTML = "";
+
+            tutupDetail();
+            editDrawer.classList.add("show");
+            overlay.classList.add("show");
+            editDrawer.setAttribute("aria-hidden", "false");
+        }
+
+        function tutupEdit() {
+            editDrawer.classList.remove("show");
+            overlay.classList.remove("show");
+            editDrawer.setAttribute("aria-hidden", "true");
+        }
+
+        document.getElementById("dEdit").addEventListener("click", bukaEdit);
+        document.getElementById("eTutup").addEventListener("click", tutupEdit);
+        document.getElementById("eBatal").addEventListener("click", tutupEdit);
+        overlay.addEventListener("click", tutupEdit);
+        document.getElementById("eTambahBaris").addEventListener("click", tambahBarisBaru);
+
+        document.addEventListener("keydown", function (e) {
+            if (e.key === "Escape") { tutupEdit(); }
+        });
+
+        document.getElementById("eHarga").addEventListener("input", function () {
+            const angka = this.value.replace(/\D/g, "");
+            this.value = angka === "" ? "" : Number(angka).toLocaleString("id-ID");
+        });
+
+        document.getElementById("eFoto").addEventListener("change", function () {
+            const f = this.files[0];
+            if (!f) { return; }
+            const prev = document.getElementById("eFotoPrev");
+            prev.innerHTML = "";
+            const img = document.createElement("img");
+            img.src = URL.createObjectURL(f);
+            prev.appendChild(img);
+        });
+
+        editForm.addEventListener("submit", async function (e) {
+
+            e.preventDefault();
+
+            const hapusDicentang = editForm.querySelectorAll('input[name="v_hapus[]"]:checked').length;
+
+            if (hapusDicentang > 0 &&
+                !confirm("Hapus " + hapusDicentang + " warna dari produk ini?")) {
+                return;
+            }
+
+            const tombol = document.getElementById("eSimpan");
+            tombol.disabled = true;
+            tombol.textContent = "Menyimpan...";
+            tampilError("");
+
+            try {
+                const res = await fetch("/produk/edit/" + produkDiedit, {
+                    method: "POST",
+                    body: new FormData(editForm)
+                });
+                const data = await res.json();
+
+                if (data.ok) {
+                    location.reload();
+                    return;
+                }
+
+                tampilError(data.pesan || "Gagal menyimpan.");
+
+            } catch (err) {
+                tampilError("Tidak bisa terhubung ke server. Pastikan Flask masih jalan.");
+            }
+
+            tombol.disabled = false;
+            tombol.textContent = "Simpan Perubahan";
+
+        });
+
+
         /* ---------- mulai ---------- */
 
         (function () {
 
-            // tampilan dikunci ke tabel
+            // tampilan dikunci ke kartu
             setTampilan("kartu");
 
         })();

@@ -1,4 +1,4 @@
-from flask import Flask, render_template, request, redirect, flash, send_file
+from flask import Flask, render_template, request, redirect, flash, send_file, jsonify
 from models.database import get_db_connection
 from io import BytesIO
 from models.laporan_pdf import buat_pdf_laporan_penjualan
@@ -7,6 +7,7 @@ from barang_masuk_excel import barang_masuk_excel_bp
 from barcode_label import barcode_label_bp
 from stok_excel import stok_excel_bp
 import os
+import re
 import uuid
 from datetime import datetime
 from werkzeug.utils import secure_filename
@@ -217,6 +218,11 @@ def dashboard():
 #  tepat di atas @app.route("/produk"))
 # =========================================================
 
+# Tambahan import di bagian paling atas app.py:
+#   from flask import jsonify
+#   import re
+# (os, uuid, secure_filename sudah ada)
+
 # Dipakai kalau kolom stok_minimum kosong
 STOK_MINIMUM_DEFAULT = 5
 
@@ -287,7 +293,11 @@ def produk():
                    p.harga_jual,
                    p.status,
                    p.gambar,
+                   p.id_kategori,
                    k.nama_kategori,
+                   vp.id_varian,
+                   vp.id_warna,
+                   sb.id_rak,
                    w.nama_warna,
                    COALESCE(sb.stok, 0) AS stok,
                    COALESCE(sb.stok_minimum, 5) AS stok_minimum,
@@ -322,6 +332,7 @@ def produk():
                     "nama_produk": b["nama_produk"],
                     "harga_jual": float(b["harga_jual"] or 0),
                     "gambar": b["gambar"],
+                    "id_kategori": b["id_kategori"],
                     "nama_kategori": b["nama_kategori"] or "Tanpa kategori",
                     "varian": []
                 }
@@ -332,6 +343,10 @@ def produk():
                 minimum = int(b["stok_minimum"] or STOK_MINIMUM_DEFAULT)
 
                 kelompok[id_produk]["varian"].append({
+                    "id_varian": b["id_varian"],
+                    "id_warna": b["id_warna"],
+                    "id_rak": b["id_rak"],
+                    "stok_minimum": minimum,
                     "warna": b["nama_warna"],
                     "stok": stok,
                     "rak": b["rak"] or "-",
@@ -372,9 +387,17 @@ def produk():
         """)
         data_warna = cursor.fetchall()
 
+        cursor.execute("""
+            SELECT id_rak, kode_rak, nama_rak
+            FROM rak
+            ORDER BY kode_rak
+        """)
+        data_rak = cursor.fetchall()
+
         return render_template(
             "produk.html",
             produk=data_produk,
+            rak=data_rak,
             kategori=data_kategori,
             warna=data_warna,
             total_produk=total_produk,
@@ -386,6 +409,263 @@ def produk():
     finally:
         cursor.close()
         conn.close()
+
+
+# =========================================================
+# EDIT PRODUK  (dipanggil lewat fetch dari panel Edit)
+# Kode produk tidak bisa diubah (barcode memakai kode ini).
+# Stok tidak diubah di sini, lewat Barang Masuk / Keluar.
+# =========================================================
+
+EKSTENSI_GAMBAR_EDIT = {"jpg", "jpeg", "png", "webp"}
+
+
+class _EditError(Exception):
+    pass
+
+
+@app.route("/produk/edit/<int:id_produk>", methods=["POST"])
+def edit_produk(id_produk):
+    f = request.form
+
+    nama = (f.get("nama_produk") or "").strip()
+    harga_txt = re.sub(r"[.,\s]", "", f.get("harga_jual") or "")
+
+    conn = get_db_connection()
+    cursor = conn.cursor(dictionary=True)
+    file_baru = None
+
+    try:
+        if not nama or len(nama) > 100:
+            raise _EditError("Nama produk wajib diisi (maksimal 100 karakter).")
+        if not harga_txt.isdigit():
+            raise _EditError("Harga jual harus berupa angka.")
+        harga = int(harga_txt)
+
+        cursor.execute(
+            "SELECT id_produk, gambar FROM produk WHERE id_produk = %s AND status = 'Aktif'",
+            (id_produk,))
+        produk_lama = cursor.fetchone()
+        if not produk_lama:
+            raise _EditError("Produk tidak ditemukan.")
+
+        try:
+            id_kategori = int(f.get("id_kategori") or 0)
+        except ValueError:
+            id_kategori = 0
+        cursor.execute("SELECT 1 AS ada FROM kategori WHERE id_kategori = %s", (id_kategori,))
+        if not cursor.fetchone():
+            raise _EditError("Kategori tidak valid.")
+
+        # ---- foto baru (opsional) ----
+        foto = request.files.get("gambar")
+        if foto and foto.filename:
+            ext = foto.filename.rsplit(".", 1)[-1].lower() if "." in foto.filename else ""
+            if ext not in EKSTENSI_GAMBAR_EDIT:
+                raise _EditError("Foto harus berformat JPG, PNG, atau WEBP.")
+            file_baru = uuid.uuid4().hex + "." + ext
+
+        # ---- varian lama ----
+        cursor.execute(
+            "SELECT id_varian, id_warna FROM varian_produk WHERE id_produk = %s",
+            (id_produk,))
+        varian_db = {r["id_varian"]: r["id_warna"] for r in cursor.fetchall()}
+
+        v_id = f.getlist("v_id[]")
+        v_rak = f.getlist("v_rak[]")
+        v_min = f.getlist("v_min[]")
+        v_hapus = set(f.getlist("v_hapus[]"))
+
+        def angka(teks, nama_field, minimal=0):
+            try:
+                n = int(str(teks).strip() or 0)
+            except ValueError:
+                raise _EditError(nama_field + " harus berupa angka.")
+            if n < minimal:
+                raise _EditError(nama_field + " tidak boleh kurang dari " + str(minimal) + ".")
+            return n
+
+        def id_rak_valid(teks):
+            try:
+                id_rak = int(teks)
+            except (TypeError, ValueError):
+                raise _EditError("Rak belum dipilih.")
+            cursor.execute("SELECT 1 AS ada FROM rak WHERE id_rak = %s", (id_rak,))
+            if not cursor.fetchone():
+                raise _EditError("Rak tidak valid.")
+            return id_rak
+
+        warna_akhir = set()
+        update_varian = []
+        hapus_varian = []
+
+        for i, vid_txt in enumerate(v_id):
+            try:
+                vid = int(vid_txt)
+            except ValueError:
+                raise _EditError("Data varian tidak valid.")
+            if vid not in varian_db:
+                raise _EditError("Data varian tidak valid.")
+
+            if vid_txt in v_hapus:
+                hapus_varian.append(vid)
+                continue
+
+            warna_akhir.add(varian_db[vid])
+            update_varian.append((
+                vid,
+                id_rak_valid(v_rak[i] if i < len(v_rak) else None),
+                angka(v_min[i] if i < len(v_min) else 0, "Stok minimum"),
+            ))
+
+        # ---- varian baru ----
+        n_warna = f.getlist("n_warna[]")
+        n_baru = f.getlist("n_warna_baru[]")
+        n_rak = f.getlist("n_rak[]")
+        n_stok = f.getlist("n_stok[]")
+        n_min = f.getlist("n_min[]")
+        tambah_varian = []
+
+        for i in range(len(n_warna)):
+            pilih = (n_warna[i] or "").strip()
+            baru = (n_baru[i] if i < len(n_baru) else "").strip()
+
+            if not pilih and not baru:
+                continue                      # baris kosong dilewati
+
+            if baru:
+                if len(baru) > 70:
+                    raise _EditError("Nama warna maksimal 70 karakter.")
+                cursor.execute(
+                    "SELECT id_warna FROM warna WHERE LOWER(nama_warna) = LOWER(%s)",
+                    (baru,))
+                r = cursor.fetchone()
+                if r:
+                    id_warna = r["id_warna"]
+                else:
+                    cursor.execute("INSERT INTO warna (nama_warna) VALUES (%s)", (baru,))
+                    id_warna = cursor.lastrowid
+            else:
+                try:
+                    id_warna = int(pilih)
+                except ValueError:
+                    raise _EditError("Warna tidak valid.")
+                cursor.execute("SELECT 1 AS ada FROM warna WHERE id_warna = %s", (id_warna,))
+                if not cursor.fetchone():
+                    raise _EditError("Warna tidak valid.")
+
+            if id_warna in warna_akhir:
+                raise _EditError("Warna yang sama tidak boleh dipakai dua kali di satu produk.")
+            warna_akhir.add(id_warna)
+
+            tambah_varian.append((
+                id_warna,
+                id_rak_valid(n_rak[i] if i < len(n_rak) else None),
+                angka(n_stok[i] if i < len(n_stok) else 0, "Stok awal"),
+                angka(n_min[i] if i < len(n_min) else 5, "Stok minimum"),
+            ))
+
+        # ---- hapus varian: hanya kalau stok 0 dan belum pernah dipakai transaksi ----
+        for vid in hapus_varian:
+            cursor.execute(
+                "SELECT COALESCE(SUM(stok), 0) AS s FROM stok_barang WHERE id_varian = %s",
+                (vid,))
+            if int(cursor.fetchone()["s"]) > 0:
+                raise _EditError("Warna yang masih punya stok tidak bisa dihapus. Kosongkan stoknya dulu lewat Barang Keluar.")
+
+            for tabel in ("detail_pesanan", "barang_keluar", "detail_barang_masuk"):
+                cursor.execute("SELECT 1 AS ada FROM " + tabel + " WHERE id_varian = %s LIMIT 1", (vid,))
+                if cursor.fetchone():
+                    raise _EditError("Warna ini sudah pernah dipakai di transaksi, jadi tidak bisa dihapus.")
+
+            cursor.execute("DELETE FROM stok_barang WHERE id_varian = %s", (vid,))
+            cursor.execute("DELETE FROM varian_produk WHERE id_varian = %s", (vid,))
+
+        # ---- simpan ----
+        cursor.execute("""
+            UPDATE produk
+            SET nama_produk = %s, id_kategori = %s, harga_jual = %s
+            WHERE id_produk = %s
+        """, (nama, id_kategori, harga, id_produk))
+
+        if file_baru:
+            folder = os.path.join(app.root_path, "static", "img", "produk")
+            os.makedirs(folder, exist_ok=True)
+            foto.save(os.path.join(folder, file_baru))
+            cursor.execute("UPDATE produk SET gambar = %s WHERE id_produk = %s",
+                           (file_baru, id_produk))
+
+        for vid, id_rak, minimum in update_varian:
+            cursor.execute("SELECT id_stok FROM stok_barang WHERE id_varian = %s LIMIT 1", (vid,))
+            if cursor.fetchone():
+                cursor.execute(
+                    "UPDATE stok_barang SET id_rak = %s, stok_minimum = %s WHERE id_varian = %s",
+                    (id_rak, minimum, vid))
+            else:
+                cursor.execute(
+                    "INSERT INTO stok_barang (id_varian, id_rak, stok, stok_minimum) VALUES (%s, %s, 0, %s)",
+                    (vid, id_rak, minimum))
+
+        for id_warna, id_rak, stok, minimum in tambah_varian:
+            cursor.execute(
+                "INSERT INTO varian_produk (id_produk, id_warna) VALUES (%s, %s)",
+                (id_produk, id_warna))
+            vid = cursor.lastrowid
+            cursor.execute(
+                "INSERT INTO stok_barang (id_varian, id_rak, stok, stok_minimum) VALUES (%s, %s, %s, %s)",
+                (vid, id_rak, stok, minimum))
+
+        conn.commit()
+        return jsonify(ok=True, pesan="Produk berhasil disimpan.")
+
+    except _EditError as e:
+        conn.rollback()
+        return jsonify(ok=False, pesan=str(e)), 400
+
+    except Exception as e:
+        conn.rollback()
+        print("ERROR EDIT PRODUK:", e)
+        return jsonify(ok=False, pesan="Gagal menyimpan, coba lagi. Detail ada di terminal."), 500
+
+    finally:
+        cursor.close()
+        conn.close()
+
+
+# Tambah warna baru dari form Tambah Produk
+@app.route("/produk/warna/tambah", methods=["POST"])
+def tambah_warna_json():
+    nama = (request.form.get("nama") or "").strip()
+
+    if not nama or len(nama) > 70:
+        return jsonify(ok=False, pesan="Nama warna wajib diisi (maksimal 70 karakter)."), 400
+
+    conn = get_db_connection()
+    cursor = conn.cursor(dictionary=True)
+
+    try:
+        cursor.execute(
+            "SELECT id_warna, nama_warna FROM warna WHERE LOWER(nama_warna) = LOWER(%s)",
+            (nama,))
+        r = cursor.fetchone()
+
+        if not r:
+            cursor.execute("INSERT INTO warna (nama_warna) VALUES (%s)", (nama,))
+            conn.commit()
+            r = {"id_warna": cursor.lastrowid, "nama_warna": nama}
+
+        return jsonify(ok=True, id_warna=r["id_warna"], nama_warna=r["nama_warna"])
+
+    except Exception as e:
+        conn.rollback()
+        print("ERROR TAMBAH WARNA:", e)
+        return jsonify(ok=False, pesan="Gagal menyimpan warna."), 500
+
+    finally:
+        cursor.close()
+        conn.close()
+
+
 @app.route("/produk/tambah", methods=["POST"])
 def tambah_produk():
     nama_produk = request.form["nama_produk"]
