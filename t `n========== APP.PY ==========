@@ -1,0 +1,197 @@
+[1mdiff --git a/app.py b/app.py[m
+[1mindex 0ff9fc6..ff5e297 100644[m
+[1m--- a/app.py[m
+[1m+++ b/app.py[m
+[36m@@ -6,6 +6,7 @@[m [mfrom produk_excel import produk_excel_bp[m
+ from barang_masuk_excel import barang_masuk_excel_bp[m
+ from barcode_label import barcode_label_bp[m
+ from stok_excel import stok_excel_bp[m
+[32m+[m[32mfrom api_public import public_api_bp[m
+ import os[m
+ import re[m
+ import uuid[m
+[36m@@ -19,6 +20,7 @@[m [mapp.register_blueprint(produk_excel_bp)[m
+ app.register_blueprint(barang_masuk_excel_bp)[m
+ app.register_blueprint(barcode_label_bp)[m
+ app.register_blueprint(stok_excel_bp)[m
+[32m+[m[32mapp.register_blueprint(public_api_bp)[m
+ [m
+ [m
+ # =========================================================[m
+[36m@@ -794,7 +796,7 @@[m [mdef hapus_produk(id_produk):[m
+     try:[m
+         cursor.execute("""[m
+             UPDATE produk[m
+[31m-            SET status = 'Nonaktif'[m
+[32m+[m[32m            SET status = 'Non Aktif'[m
+             WHERE id_produk = %s[m
+         """, (id_produk,))[m
+ [m
+[36m@@ -898,6 +900,34 @@[m [mdef generate_no_pesanan(cursor, tanggal):[m
+     )[m
+ [m
+ [m
+[32m+[m[32m# =========================================================[m
+[32m+[m[32m# STOK PESANAN[m
+[32m+[m[32m# Stok sebuah pesanan dianggap "sedang dipotong" selama ada baris[m
+[32m+[m[32m# barang_keluar miliknya. Karena pengembalian selalu mengikuti baris[m
+[32m+[m[32m# itu lalu menghapusnya, stok tidak bisa kembali dua kali.[m
+[32m+[m[32m# =========================================================[m
+[32m+[m
+[32m+[m[32mdef _batal(status):[m
+[32m+[m[32m    return (status or "").strip().lower() == "dibatalkan"[m
+[32m+[m
+[32m+[m
+[32m+[m[32mdef _milik_pesanan(cursor, keterangan):[m
+[32m+[m[32m    """True kalau keterangan barang keluar menunjuk ke pesanan yang ada."""[m
+[32m+[m[32m    keterangan = (keterangan or "").strip()[m
+[32m+[m[32m    if not keterangan.lower().startswith("pesanan #"):[m
+[32m+[m[32m        return False[m
+[32m+[m[32m    cursor.execute([m
+[32m+[m[32m        "SELECT id_pesanan FROM pesanan WHERE no_pesanan = %s",[m
+[32m+[m[32m        (keterangan[len("Pesanan "):],))[m
+[32m+[m[32m    return len(cursor.fetchall()) > 0[m
+[32m+[m
+[32m+[m
+[32m+[m[32mPESAN_TERKUNCI = ([m
+[32m+[m[32m    "Catatan ini dibuat otomatis oleh pesanan. "[m
+[32m+[m[32m    "Ubah atau batalkan lewat halaman Pesanan."[m
+[32m+[m[32m)[m
+[32m+[m
+[32m+[m
+ # =========================================================[m
+ # PESANAN[m
+ # =========================================================[m
+[36m@@ -1238,7 +1268,7 @@[m [mdef tambah_pesanan():[m
+                 data["stok"] or 0[m
+             )[m
+ [m
+[31m-            if jumlah > stok:[m
+[32m+[m[32m            if not _batal(status) and jumlah > stok:[m
+                 raise Exception([m
+                     f"Stok tidak cukup. "[m
+                     f"Stok tersedia: {stok}, "[m
+[36m@@ -1275,6 +1305,9 @@[m [mdef tambah_pesanan():[m
+                 subtotal[m
+             ))[m
+ [m
+[32m+[m[32m            if _batal(status):[m
+[32m+[m[32m                continue  # pesanan batal tidak memotong stok[m
+[32m+[m
+             cursor.execute("""[m
+                 INSERT INTO barang_keluar[m
+                 ([m
+[36m@@ -1393,7 +1426,8 @@[m [mdef update_pesanan(id_pesanan):[m
+ [m
+         cursor.execute("""[m
+             SELECT id_pesanan,[m
+[31m-                   no_pesanan[m
+[32m+[m[32m                   no_pesanan,[m
+[32m+[m[32m                   STATUS AS status_lama[m
+ [m
+             FROM pesanan[m
+ [m
+[36m@@ -1410,46 +1444,51 @@[m [mdef update_pesanan(id_pesanan):[m
+             )[m
+ [m
+         no_pesanan = data_pesanan["no_pesanan"][m
+[32m+[m[32m        status_baru_batal = _batal(status)[m
+[32m+[m
+[32m+[m[32m        # Pesanan yang sudah batal dan tetap batal: stok tidak disentuh.[m
+[32m+[m[32m        # (Termasuk pesanan batal lama yang stoknya belum dikembalikan,[m
+[32m+[m[32m        # supaya data lama tidak berubah diam-diam.)[m
+[32m+[m[32m        tetap_batal = ([m
+[32m+[m[32m            status_baru_batal and _batal(data_pesanan["status_lama"])[m
+[32m+[m[32m        )[m
+ [m
+         # -----------------------------------------------------[m
+[31m-        # 2. AMBIL DETAIL LAMA[m
+[32m+[m[32m        # 2-3. KEMBALIKAN STOK YANG MASIH DIPOTONG[m
+         # -----------------------------------------------------[m
+ [m
+[31m-        cursor.execute("""[m
+[31m-            SELECT id_varian,[m
+[31m-                   jumlah_pesanan[m
+[32m+[m[32m        if not tetap_batal:[m
+ [m
+[31m-            FROM detail_pesanan[m
+[32m+[m[32m            cursor.execute("""[m
+[32m+[m[32m                SELECT id_varian,[m
+[32m+[m[32m                       jumlah[m
+ [m
+[31m-            WHERE id_pesanan = %s[m
+[32m+[m[32m                FROM barang_keluar[m
+ [m
+[31m-            FOR UPDATE[m
+[31m-        """, (id_pesanan,))[m
+[31m-[m
+[31m-        detail_lama = cursor.fetchall()[m
+[32m+[m[32m                WHERE alasan = 'Penjualan'[m
+[32m+[m[32m                  AND keterangan = %s[m
+ [m
+[31m-        # -----------------------------------------------------[m
+[31m-        # 3. KEMBALIKAN STOK LAMA[m
+[31m-        # -----------------------------------------------------[m
+[32m+[m[32m                FOR UPDATE[m
+[32m+[m[32m            """, (f"Pesanan {no_pesanan}",))[m
+ [m
+[31m-        for item in detail_lama:[m
+[32m+[m[32m            for item in cursor.fetchall():[m
+ [m
+[31m-            cursor.execute("""[m
+[31m-                UPDATE stok_barang[m
+[32m+[m[32m                cursor.execute("""[m
+[32m+[m[32m                    UPDATE stok_barang[m
+ [m
+[31m-                SET stok = stok + %s[m
+[32m+[m[32m                    SET stok = stok + %s[m
+ [m
+[31m-                WHERE id_varian = %s[m
+[31m-            """, ([m
+[31m-                item["jumlah_pesanan"],[m
+[31m-                item["id_varian"][m
+[31m-            ))[m
+[32m+[m[32m                    WHERE id_varian = %s[m
+[32m+[m[32m                """, ([m
+[32m+[m[32m                    item["jumlah"],[m
+[32m+[m[32m                    item["id_varian"][m
+[32m+[m[32m                ))[m
+ [m
+[31m-            if cursor.rowcount != 1:[m
+[31m-                raise Exception([m
+[31m-                    f"Data stok varian "[m
+[31m-                    f"{item['id_varian']} tidak ditemukan."[m
+[31m-                )[m
+[32m+[m[32m                if cursor.rowcount != 1:[m
+[32m+[m[32m                    raise Exception([m
+[32m+[m[32m                        f"Data stok varian "[m
+[32m+[m[32m                        f"{item['id_varian']} tidak ditemukan."[m
+[32m+[m[32m                    )[m
+ [m
+         [m
+         # -----------------------------------------------------[m
+[36m@@ -1494,7 +1533,7 @@[m [mdef update_pesanan(id_pesanan):[m
+             harga_jual = float(data_varian["harga_jual"] or 0)[m
+             stok_tersedia = int(data_varian["stok"] or 0)[m
+ [m
+[31m-            if jumlah > stok_tersedia:[m
+[32m+[m[32m            if not status_baru_batal and jumlah > stok_tersedia:[m
+                 raise Exception([m
+                     f"Stok tidak cukup. Tersedia: {stok_tersedia}, "[m
+                     f"diminta: {jumlah}."[m
+[36m@@ -1510,21 +1549,20 @@[m [mdef update_pesanan(id_pesanan):[m
+                 "subtotal": subtotal[m
+             })[m
+ [m
+[31m-        # -----------------------------------------------------[m
+[31m-        # 5. HAPUS BARANG KELUAR LAMA[m
+[31m-        # ... (lanjut seperti kode kamu)[m
+         # -----------------------------------------------------[m
+         # 5. HAPUS BARANG KELUAR LAMA[m
+         # -----------------------------------------------------[m
+ [m
+[31m-        cursor.execute("""[m
+[31m-            DELETE FROM barang_keluar[m
+[32m+[m[32m        if not tetap_batal:[m
+ [m
+[31m-            WHERE alasan = 'Penj

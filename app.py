@@ -6,6 +6,7 @@ from produk_excel import produk_excel_bp
 from barang_masuk_excel import barang_masuk_excel_bp
 from barcode_label import barcode_label_bp
 from stok_excel import stok_excel_bp
+from api_public import public_api_bp
 import os
 import re
 import uuid
@@ -19,6 +20,7 @@ app.register_blueprint(produk_excel_bp)
 app.register_blueprint(barang_masuk_excel_bp)
 app.register_blueprint(barcode_label_bp)
 app.register_blueprint(stok_excel_bp)
+app.register_blueprint(public_api_bp)
 
 
 # =========================================================
@@ -794,7 +796,7 @@ def hapus_produk(id_produk):
     try:
         cursor.execute("""
             UPDATE produk
-            SET status = 'Nonaktif'
+            SET status = 'Non Aktif'
             WHERE id_produk = %s
         """, (id_produk,))
 
@@ -896,6 +898,34 @@ def generate_no_pesanan(cursor, tanggal):
         f"#{nomor_baru:04d}-"
         f"{dt.strftime('%d%m%y')}"
     )
+
+
+# =========================================================
+# STOK PESANAN
+# Stok sebuah pesanan dianggap "sedang dipotong" selama ada baris
+# barang_keluar miliknya. Karena pengembalian selalu mengikuti baris
+# itu lalu menghapusnya, stok tidak bisa kembali dua kali.
+# =========================================================
+
+def _batal(status):
+    return (status or "").strip().lower() == "dibatalkan"
+
+
+def _milik_pesanan(cursor, keterangan):
+    """True kalau keterangan barang keluar menunjuk ke pesanan yang ada."""
+    keterangan = (keterangan or "").strip()
+    if not keterangan.lower().startswith("pesanan #"):
+        return False
+    cursor.execute(
+        "SELECT id_pesanan FROM pesanan WHERE no_pesanan = %s",
+        (keterangan[len("Pesanan "):],))
+    return len(cursor.fetchall()) > 0
+
+
+PESAN_TERKUNCI = (
+    "Catatan ini dibuat otomatis oleh pesanan. "
+    "Ubah atau batalkan lewat halaman Pesanan."
+)
 
 
 # =========================================================
@@ -1238,7 +1268,7 @@ def tambah_pesanan():
                 data["stok"] or 0
             )
 
-            if jumlah > stok:
+            if not _batal(status) and jumlah > stok:
                 raise Exception(
                     f"Stok tidak cukup. "
                     f"Stok tersedia: {stok}, "
@@ -1274,6 +1304,9 @@ def tambah_pesanan():
                 harga,
                 subtotal
             ))
+
+            if _batal(status):
+                continue  # pesanan batal tidak memotong stok
 
             cursor.execute("""
                 INSERT INTO barang_keluar
@@ -1393,7 +1426,8 @@ def update_pesanan(id_pesanan):
 
         cursor.execute("""
             SELECT id_pesanan,
-                   no_pesanan
+                   no_pesanan,
+                   STATUS AS status_lama
 
             FROM pesanan
 
@@ -1410,46 +1444,51 @@ def update_pesanan(id_pesanan):
             )
 
         no_pesanan = data_pesanan["no_pesanan"]
+        status_baru_batal = _batal(status)
+
+        # Pesanan yang sudah batal dan tetap batal: stok tidak disentuh.
+        # (Termasuk pesanan batal lama yang stoknya belum dikembalikan,
+        # supaya data lama tidak berubah diam-diam.)
+        tetap_batal = (
+            status_baru_batal and _batal(data_pesanan["status_lama"])
+        )
 
         # -----------------------------------------------------
-        # 2. AMBIL DETAIL LAMA
+        # 2-3. KEMBALIKAN STOK YANG MASIH DIPOTONG
         # -----------------------------------------------------
 
-        cursor.execute("""
-            SELECT id_varian,
-                   jumlah_pesanan
-
-            FROM detail_pesanan
-
-            WHERE id_pesanan = %s
-
-            FOR UPDATE
-        """, (id_pesanan,))
-
-        detail_lama = cursor.fetchall()
-
-        # -----------------------------------------------------
-        # 3. KEMBALIKAN STOK LAMA
-        # -----------------------------------------------------
-
-        for item in detail_lama:
+        if not tetap_batal:
 
             cursor.execute("""
-                UPDATE stok_barang
+                SELECT id_varian,
+                       jumlah
 
-                SET stok = stok + %s
+                FROM barang_keluar
 
-                WHERE id_varian = %s
-            """, (
-                item["jumlah_pesanan"],
-                item["id_varian"]
-            ))
+                WHERE alasan = 'Penjualan'
+                  AND keterangan = %s
 
-            if cursor.rowcount != 1:
-                raise Exception(
-                    f"Data stok varian "
-                    f"{item['id_varian']} tidak ditemukan."
-                )
+                FOR UPDATE
+            """, (f"Pesanan {no_pesanan}",))
+
+            for item in cursor.fetchall():
+
+                cursor.execute("""
+                    UPDATE stok_barang
+
+                    SET stok = stok + %s
+
+                    WHERE id_varian = %s
+                """, (
+                    item["jumlah"],
+                    item["id_varian"]
+                ))
+
+                if cursor.rowcount != 1:
+                    raise Exception(
+                        f"Data stok varian "
+                        f"{item['id_varian']} tidak ditemukan."
+                    )
 
         
         # -----------------------------------------------------
@@ -1494,7 +1533,7 @@ def update_pesanan(id_pesanan):
             harga_jual = float(data_varian["harga_jual"] or 0)
             stok_tersedia = int(data_varian["stok"] or 0)
 
-            if jumlah > stok_tersedia:
+            if not status_baru_batal and jumlah > stok_tersedia:
                 raise Exception(
                     f"Stok tidak cukup. Tersedia: {stok_tersedia}, "
                     f"diminta: {jumlah}."
@@ -1512,19 +1551,18 @@ def update_pesanan(id_pesanan):
 
         # -----------------------------------------------------
         # 5. HAPUS BARANG KELUAR LAMA
-        # ... (lanjut seperti kode kamu)
-        # -----------------------------------------------------
-        # 5. HAPUS BARANG KELUAR LAMA
         # -----------------------------------------------------
 
-        cursor.execute("""
-            DELETE FROM barang_keluar
+        if not tetap_batal:
 
-            WHERE alasan = 'Penjualan'
-              AND keterangan = %s
-        """, (
-            f"Pesanan {no_pesanan}",
-        ))
+            cursor.execute("""
+                DELETE FROM barang_keluar
+
+                WHERE alasan = 'Penjualan'
+                  AND keterangan = %s
+            """, (
+                f"Pesanan {no_pesanan}",
+            ))
 
         # -----------------------------------------------------
         # 6. HAPUS DETAIL LAMA
@@ -1574,6 +1612,9 @@ def update_pesanan(id_pesanan):
                 harga_jual,
                 subtotal
             ))
+
+            if status_baru_batal:
+                continue  # pesanan batal tidak memotong stok
 
             cursor.execute("""
                 INSERT INTO barang_keluar
@@ -2667,6 +2708,9 @@ def tambah_barang_keluar():
                 "Jumlah harus lebih dari 0."
             )
 
+        if _milik_pesanan(cursor, keterangan):
+            raise Exception(PESAN_TERKUNCI)
+
         # -----------------------------------------------------
         # KUNCI STOK
         # -----------------------------------------------------
@@ -2792,7 +2836,8 @@ def hapus_barang_keluar(id_barang_keluar):
 
         cursor.execute("""
             SELECT id_varian,
-                   jumlah
+                   jumlah,
+                   keterangan
 
             FROM barang_keluar
 
@@ -2809,6 +2854,9 @@ def hapus_barang_keluar(id_barang_keluar):
             raise Exception(
                 "Data barang keluar tidak ditemukan."
             )
+
+        if _milik_pesanan(cursor, data[2]):
+            raise Exception(PESAN_TERKUNCI)
 
         id_varian = data[0]
         jumlah = int(data[1])
@@ -2911,7 +2959,8 @@ def edit_barang_keluar(id_barang_keluar):
 
         cursor.execute("""
             SELECT id_varian,
-                   jumlah
+                   jumlah,
+                   keterangan AS keterangan_lama
 
             FROM barang_keluar
 
@@ -2928,6 +2977,10 @@ def edit_barang_keluar(id_barang_keluar):
             raise Exception(
                 "Data barang keluar tidak ditemukan."
             )
+
+        if (_milik_pesanan(cursor, data_lama[2])
+                or _milik_pesanan(cursor, keterangan)):
+            raise Exception(PESAN_TERKUNCI)
 
         id_varian_lama = int(
             data_lama[0]
