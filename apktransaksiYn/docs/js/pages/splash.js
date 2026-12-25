@@ -1,0 +1,2 @@
+// Halaman: splash
+V.splash=function(){setTimeout(()=>S.v=='splash'&&(S.session===true?tab('home'):S.session===false?tab('login'):go('onb')),1800);return['<div class="mid"><h1 style="font-size:40px;color:var(--pk2)">YN Hijab</h1><p class="mu">Toko Mukena Muslimah</p></div>']};

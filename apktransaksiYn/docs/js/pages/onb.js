@@ -1,0 +1,2 @@
+// Halaman: onb
+V.onb=function(){return[`<div class="mid narrow">${img(P[0],'big')}<h1 style="font-size:36px;margin:22px 0 8px">Nyaman dalam setiap ibadah</h1><p class="mu" style="margin-bottom:20px">Mukena elegan dengan bahan premium untuk kenyamanan maksimal.</p><button class="btn" onclick="go('login')">Mulai belanja</button><p class="mu" style="margin-top:14px;cursor:pointer" onclick="go('login')">Lewati</p></div>`]};

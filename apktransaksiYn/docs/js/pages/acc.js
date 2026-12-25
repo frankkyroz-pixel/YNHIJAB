@@ -1,0 +1,8 @@
+// Halaman: acc (ringkasan akun)
+V.acc=function(){const u=S.user,m=S.addrs.find(a=>a.main),n=S.addrs.length,aktif=S.orders.filter(o=>!['Selesai','Dibatalkan'].includes(o.st)).length;
+const r=(i,t,d,f)=>`<button class="mi" onclick="${f}">${ic(i)}<span><b>${t}</b><small>${d}</small></span><i>›</i></button>`;
+return[`<div class="hd"><div class="t ser">Akun</div></div><div class="pad akun">
+<section><div class="card row"><div class="ava ser">${esc((u.name.trim()[0]||'Y').toUpperCase())}</div><div style="min-width:0;overflow-wrap:anywhere"><b>${esc(u.name)}</b><div class="mu">${esc(fmtWA(u.wa))}</div>${u.email?`<div class="mu">${esc(u.email)}</div>`:''}</div></div>
+<div class="card"><span class="mu">Alamat utama${m?' · '+esc(m.label):''}</span><p style="margin-top:6px;line-height:1.5">${m?`${esc(m.detail)}, Kec. ${esc(m.dist)}, ${esc(m.city)}, ${esc(m.prov)} ${esc(m.postal)}`:'Belum ada alamat.'}</p></div></section>
+<section>${r('user','Profil Saya','Nama, WhatsApp, email','openProf()')}${r('pin','Alamat Pengiriman',n?n+' alamat tersimpan':'Tambah alamat','openAddrList()')}${r('box','Riwayat Pesanan',aktif+' pesanan aktif',"tab('orders')")}${r('help','Bantuan','Hubungi toko',"toast('Hubungi WA toko (contoh)')")}${r('out','Logout','Keluar dari akun',"S.dlg='out';draw()")}</section></div>
+${S.dlg=='out'?`<div class="ov" onclick="cancelDel()"><div class="dlg" role="alertdialog" aria-modal="true" onclick="event.stopPropagation()"><h3>Keluar dari akun?</h3><p class="mu" style="margin:8px 0 16px">Data profil dan alamat tetap tersimpan di perangkat ini.</p><div class="row"><button class="btn o" onclick="cancelDel()">Batal</button><button class="btn dng" onclick="logout()">Keluar</button></div></div></div>`:''}`,'acc']};

@@ -1,0 +1,10 @@
+// Halaman: addr (daftar alamat)
+V.addr=function(){const L=[...S.addrs].sort((a,b)=>b.main-a.main||a.id-b.id),full=S.addrs.length>=MAXADDR;
+const item=a=>`<div class="card addr${a.main?' main':''}"><div class="row" style="gap:6px"><span class="st">${esc(a.label)}</span>${a.main?'<span class="st mn">★ Utama</span>':''}</div>
+<div style="margin-top:8px"><b>${esc(a.name)}</b> <span class="mu">· ${esc(fmtWA(a.phone))}</span></div>
+<p class="mu" style="margin-top:4px;line-height:1.5">${esc(a.detail)}<br>Kec. ${esc(a.dist)}, ${esc(a.city)}<br>${esc(a.prov)} ${esc(a.postal)}</p>${a.note?`<p class="mu" style="margin-top:4px">Catatan: ${esc(a.note)}</p>`:''}
+<div class="ac"><button class="lk" onclick="openAddr(${a.id})">✏️ Edit</button>${a.main?'':`<button class="lk" onclick="setMain(${a.id})">★ Jadikan Utama</button>`}<button class="lk d" onclick="askDel(${a.id})">🗑 Hapus</button></div></div>`;
+const d=S.dlg!=null?S.addrs.find(x=>x.id==S.dlg):null;
+const dlg=d?`<div class="ov" onclick="cancelDel()"><div class="dlg" role="alertdialog" aria-modal="true" aria-labelledby="dt" onclick="event.stopPropagation()"><h3 id="dt" style="font-size:18px">Hapus alamat ini?</h3><p class="mu" style="margin:8px 0 16px;line-height:1.5">Alamat “${esc(d.label)}” a.n. ${esc(d.name)} akan dihapus.${d.main&&S.addrs.length>1?' Alamat berikutnya akan dijadikan alamat utama.':''}</p><div class="row"><button class="btn o" id="dc" onclick="cancelDel()">Batal</button><button class="btn dng" onclick="doDel()">Hapus</button></div></div></div>`:'';
+return[hdr('Alamat Saya')+`<div class="pad">${L.length?L.map(item).join(''):'<div class="empty">Belum ada alamat tersimpan 📍<br><span class="mu">Tambahkan alamat untuk memudahkan pengiriman.</span></div>'}<p class="mu note">Data disimpan di perangkat ini (prototipe) dan belum tersambung ke server.</p></div>`,'',
+`<div class="bar"><button class="btn" ${full?'disabled style="opacity:.5"':''} onclick="openAddr()">+ Tambah Alamat Baru</button>${full?`<p class="mu note" style="margin-top:6px">Maksimal ${MAXADDR} alamat.</p>`:''}</div>${dlg}`]};

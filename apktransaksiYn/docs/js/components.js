@@ -1,0 +1,20 @@
+// Navigasi, aksi, dan komponen UI yang dipakai ulang (ProductCard, header, bottom nav)
+function go(v,o={}){if(v=='checkout'&&S.v=='cart')S.buy=null;S.dlg=null;S.err={};if(v=='list')o={q:'',sort:'Terbaru',...o};S.h.push(S.v=='detail'?'detail:'+S.pid:S.v);lv=null;Object.assign(S,o,{v});draw()}
+function back(){if(S.v=='checkout')S.buy=null;S.dlg=null;const [v,id]=(S.h.pop()||'home').split(':');S.v=v;if(id)Object.assign(S,{pid:+id,col:null,qty:1});lv=null;draw()}
+function tab(v){S.buy=null;S.dlg=null;S.h=[];S.v=v;draw()}
+function toast(m){S.toast=m;draw();setTimeout(()=>{S.toast='';const t=document.querySelector('.toast');t&&t.remove()},1600)}
+function tf(id){S.fav.has(id)?S.fav.delete(id):S.fav.add(id);draw()}
+function add(id,col,q=1){const c=col||Object.keys(pr(id).cols)[0];const x=S.cart.find(i=>i.id==id&&i.col==c);x?x.q=Math.min(24,x.q+q):S.cart.push({id,col:c,q:Math.min(24,q),on:1});toast('Ditambahkan ke keranjang')}
+function cq(i,d){S.cart[i].q=Math.min(24,Math.max(1,S.cart[i].q+d));draw()}
+const I={back:'M15 5l-7 7 7 7',bag:'M5 8h14l-1 12H6zM9 8V6a3 3 0 016 0v2',heart:'M12 20S4 15 4 9.5C4 6 9 4 12 8c3-4 8-2 8 1.5C20 15 12 20 12 20z',home:'M4 11l8-7 8 7v9H4z',grid:'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z',box:'M4 8l8-4 8 4v9l-8 4-8-4zM4 8l8 4 8-4M12 12v9',user:'M12 12a4 4 0 100-8 4 4 0 000 8zM4 21c0-8 16-8 16 0',pin:'M12 21s-7-6-7-11a7 7 0 0114 0c0 5-7 11-7 11zM12 12a2 2 0 100-4 2 2 0 000 4z',help:'M12 21a9 9 0 100-18 9 9 0 000 18zM9.5 9a2.5 2.5 0 115 0c0 2-2.500 2-2.500 4M12 17v.1',out:'M10 4H5v16h5M14 8l4 4-4 4M18 12H9',search:'M11 18a7 7 0 100-14 7 7 0 000 14zM16 16l4 4'};
+const ic=n=>`<svg class="ic ${n}" viewBox="0 0 24 24" aria-hidden="true"><path d="${I[n]}"/></svg>`;
+// Foto asli dipakai bila produk punya properti img; jika belum, tampil siluet sesuai warna
+const img=(p,cls='',col)=>`<div class="img ${cls}">${p.img?`<img src="${p.img}" alt="${p.n}" loading="lazy">`:`<svg viewBox="0 0 100 120" aria-hidden="true"><path d="M50 6C31 6 27 27 27 40C25 66 14 86 6 120H94C86 86 75 66 73 40C73 27 69 6 50 6Z" fill="${p.cols[col]||Object.values(p.cols)[0]}" stroke="#93505a55"/><ellipse cx="50" cy="35" rx="13" ry="17" fill="#faf6f0"/><path d="M36 50Q50 70 64 50M50 62Q44 90 34 120M50 62Q58 90 68 120" fill="none" stroke="#3f2d2c33"/></svg>`}</div>`;
+const card=p=>`<div class="pc" onclick="go('detail',{pid:${p.id},col:null,qty:1})">${img(p)}<button class="hrt${S.fav.has(p.id)?' on':''}" aria-label="Favorit" aria-pressed="${S.fav.has(p.id)}" onclick="event.stopPropagation();tf(${p.id})">${ic('heart')}</button><div class="in2"><div><div>${p.n}</div><div class="pr">${rp(p.p)}</div><div class="mu">★ ${p.r}, terjual ${p.s}+</div><div class="mu">${Object.keys(p.cols).length} warna</div></div><button class="btn o s" style="width:100%;margin-top:8px" onclick="event.stopPropagation();add(${p.id})">Tambah ke keranjang</button></div></div>`;
+const hdr=(t,r='')=>`<div class="hd"><button class="ib" aria-label="Kembali" onclick="back()">${ic('back')}</button><div class="t ser">${t}</div>${r||'<span style="width:36px"></span>'}</div>`;
+const cartBtn=()=>`<button class="ib" aria-label="Keranjang" onclick="go('cart')">${ic('bag')}<span class="bd">${S.cart.length}</span></button>`;
+const nav=a=>`<div class="nav">${[['home','home','Beranda'],['cats','grid','Kategori'],['orders','box','Pesanan'],['fav','heart','Favorit'],['acc','user','Akun']].map(([k,i,l])=>`<div class="${a==k?'on':''}" onclick="tab('${k}')">${ic(i)}${l}</div>`).join('')}</div>`;
+const empty=(t,d,b='Lihat produk',f="go('list',{cat:'Semua'})")=>`<div class="empty"><h2>${t}</h2><p>${d}</p><button class="btn s" onclick="${f}">${b}</button></div>`;
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+// Daftar produk sesuai kategori aktif + pencarian (nama, kategori, atau warna) + urutan
+const list=a=>{const q=S.q.trim().toLowerCase();return P.filter(p=>inCat(p,S.cat)&&(!q||p.n.toLowerCase().includes(q)||p.c.toLowerCase().includes(q)||Object.keys(p.cols).some(k=>k.toLowerCase().includes(q)))).sort((x,y)=>S.sort=='Harga ↑'?x.p-y.p:S.sort=='Terlaris'?sold(y)-sold(x):y.id-x.id)};
