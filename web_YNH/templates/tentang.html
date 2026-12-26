@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>About | YN Hijab Fashion</title>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Playfair+Display:wght@700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('web_ynh.static', filename='css/style.css') }}">
+  <link rel="stylesheet" href="{{ url_for('web_ynh.static', filename='css/about.css') }}">
+</head>
+<body>
+  <header class="ynh-navbar">
+    <a class="ynh-brand" href="{{ url_for('web_ynh.home') }}">
+      <img class="ynh-logo" src="{{ url_for('static', filename='img/logo.png') }}" alt="Logo YN Hijab Fashion">
+      <span><strong class="ynh-brand-name">Yn Hijab Fashion</strong><small class="ynh-tagline">Elegance in Every Thread</small></span>
+    </a>
+    <nav class="ynh-menu" aria-label="Menu utama">
+      <a class="ynh-link" href="{{ url_for('web_ynh.home') }}">Home</a>
+      <a class="ynh-link is-active" href="{{ url_for('web_ynh.tentang') }}">About</a>
+      <a class="ynh-link" href="{{ url_for('web_ynh.collection') }}">Collection</a>
+      <a class="ynh-link" href="{{ url_for('web_ynh.why_us') }}">Why Us</a>
+      <a class="ynh-link" href="{{ url_for('web_ynh.kontak') }}">Contact</a>
+      <a class="ynh-link" href="{{ url_for('web_ynh.owner') }}">Owner</a>
+    </nav>
+    <a class="ynh-cta" href="{{ url_for('web_ynh.collection') }}">Explore Collection</a>
+  </header>
+  <main class="ynh-about">
+    <section class="ynh-center">
+      <p class="ynh-label">OUR STORY</p>
+      <h1>Elegance in Every Thread</h1>
+      <p>Setiap helai kami hadirkan untuk kenyamanan dan keanggunan ibadah Anda.</p>
+    </section>
+    <svg class="ynh-thread" viewBox="0 0 400 40" aria-hidden="true"><path d="M0 20 C60 -6 100 46 170 20 S290 -2 330 24 S380 30 400 16"/></svg>
+    <section class="ynh-story">
+      <div>
+        <h2>Cerita Kami</h2>
+        <p>YN Hijab mulai dikembangkan tahun 2019 hingga sekarang, dan total penjualannya semakin meningkat setiap tahun</p>
+      </div>
+      
+    </section>
+    <svg class="ynh-thread" viewBox="0 0 400 40" aria-hidden="true"><path d="M0 20 C60 -6 100 46 170 20 S290 -2 330 24 S380 30 400 16"/></svg>
+    <section class="ynh-vm">
+      <div>
+        <h2>Our Vision</h2>
+        <p>Menjadi brand mukena lokal pilihan yang dikenal karena bahan premium, desain anggun, dan pelayanan tulus.</p>
+      </div>
+      <div>
+        <h2>Our Mission</h2>
+        <ul><li>Menghadirkan mukena berkualitas.</li><li>Memberikan pelayanan terbaik.</li><li>Mengikuti tren fashion muslimah.</li><li>Menjaga kepuasan pelanggan.</li></ul>
+      </div>
+    </section>
+    <svg class="ynh-thread" viewBox="0 0 400 40" aria-hidden="true"><path d="M0 20 C60 -6 100 46 170 20 S290 -2 330 24 S380 30 400 16"/></svg>
+    <section class="ynh-center">
+      <h2>Our Values</h2>
+      <p>Prinsip yang selalu menjadi bagian dari setiap langkah kami.</p>
+      <div class="ynh-values"><article><h3>Kualitas</h3><p>Bahan dan jahitan yang diperhatikan.</p></article><article><h3>Kenyamanan</h3><p>Nyaman dipakai di setiap momen ibadah.</p></article><article><h3>Amanah</h3><p>Jujur dan bertanggung jawab kepada pelanggan.</p></article></div>
+      <a class="ynh-btn ynh-btn-primary" href="{{ url_for('web_ynh.collection') }}">Lihat Koleksi</a>
+    </section>
+  </main>
+  <footer class="ynh-footer">&copy; 2026 YN Hijab Fashion. All Rights Reserved.</footer>
+  <script src="{{ url_for('web_ynh.static', filename='js/navbar.js') }}"></script>
+</body>
+</html>

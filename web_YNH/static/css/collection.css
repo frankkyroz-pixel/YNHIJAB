@@ -1,0 +1,17 @@
+.ynh-katalog { width: min(1040px, calc(100% - 48px)); margin: 0 auto; padding: 40px 0 72px; text-align: center; }
+.ynh-katalog h1 { margin: 16px 0 24px; font: 700 clamp(32px, 5vw, 52px)/1.2 "Playfair Display", serif; }
+.ynh-katalog button, .ynh-dialog button { font-family: inherit; cursor: pointer; }
+.ynh-filter { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-bottom: 32px; }
+.ynh-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 24px; }
+.ynh-card { padding: 12px 12px 20px; border-radius: 160px 160px 24px 24px; background: rgba(255, 255, 255, .6); }
+.ynh-card[hidden] { display: none; }
+.ynh-card h2 { margin-top: 12px; font: 700 20px "Playfair Display", serif; }
+.ynh-card p { margin-bottom: 14px; font-size: 13px; color: #6f5255; }
+.ynh-card-foto { display: grid; place-items: center; aspect-ratio: 3 / 4; overflow: hidden; border-radius: 150px 150px 14px 14px; background: #f6ded9; color: #8a6a6c; }
+.ynh-card-foto img { width: 100%; height: 100%; object-fit: cover; }
+.ynh-tanya { margin: 56px 0 24px; font: 700 26px "Playfair Display", serif; }
+.ynh-katalog .ynh-wa, .ynh-dialog .ynh-wa { display: inline-block; }
+.ynh-dialog { width: min(360px, calc(100% - 32px)); margin: auto; padding: 20px; border: 0; border-radius: 24px; background: #fff3f2; color: #3b2527; text-align: center; line-height: 1.9; }
+.ynh-dialog::backdrop { background: rgba(59, 37, 39, .45); }
+.ynh-dialog .ynh-card-foto { width: 200px; margin: 0 auto 12px; }
+.ynh-dialog .ynh-btn { margin: 6px 3px; }

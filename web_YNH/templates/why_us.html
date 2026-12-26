@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Why Us | YN Hijab Fashion</title>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Playfair+Display:wght@700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('web_ynh.static', filename='css/style.css') }}">
+  <link rel="stylesheet" href="{{ url_for('web_ynh.static', filename='css/why.css') }}">
+</head>
+<body>
+  <header class="ynh-navbar">
+    <a class="ynh-brand" href="{{ url_for('web_ynh.home') }}">
+      <img class="ynh-logo" src="{{ url_for('static', filename='img/logo.png') }}" alt="Logo YN Hijab Fashion">
+      <span><strong class="ynh-brand-name">Yn Hijab Fashion</strong><small class="ynh-tagline">Elegance in Every Thread</small></span>
+    </a>
+    <nav class="ynh-menu" aria-label="Menu utama">
+      <a class="ynh-link" href="{{ url_for('web_ynh.home') }}">Home</a>
+      <a class="ynh-link" href="{{ url_for('web_ynh.tentang') }}">About</a>
+      <a class="ynh-link" href="{{ url_for('web_ynh.collection') }}">Collection</a>
+      <a class="ynh-link is-active" href="{{ url_for('web_ynh.why_us') }}">Why Us</a>
+      <a class="ynh-link" href="{{ url_for('web_ynh.kontak') }}">Contact</a>
+      <a class="ynh-link" href="{{ url_for('web_ynh.owner') }}">Owner</a>
+    </nav>
+    <a class="ynh-cta" href="{{ url_for('web_ynh.collection') }}">Explore Collection</a>
+  </header>
+  <main class="ynh-why">
+    <p class="ynh-label">WHY US</p>
+    <h1>Teman Ibadah di Setiap Perjalanan</h1>
+    <p>Alasan memilih mukena traveling dari YN Hijab Fashion.</p>
+    <div class="ynh-why-grid">
+      <article><span>01</span><h2>Ringkas Dibawa</h2><p>Mudah dilipat dan disimpan di tas saat bepergian.</p></article>
+      <article><span>02</span><h2>Ringan Dipakai</h2><p>Tidak memberatkan, pas untuk ibadah di perjalanan.</p></article>
+      <article><span>03</span><h2>Nyaman di Kulit</h2><p>Dipilih agar tetap nyaman dipakai beribadah.</p></article>
+      <article><span>04</span><h2>Pelayanan Ramah</h2><p>Silakan bertanya dulu sebelum memilih.</p></article>
+    </div>
+    <h2 class="ynh-why-ajak">Sudah siap memilih?</h2>
+    <a class="ynh-btn ynh-btn-primary" href="{{ url_for('web_ynh.collection') }}">Lihat Koleksi</a>
+    <a class="ynh-btn" href="{{ url_for('web_ynh.kontak') }}">Hubungi Kami</a>
+  </main>
+  <footer class="ynh-footer">&copy; 2026 YN Hijab Fashion. All Rights Reserved.</footer>
+  <script src="{{ url_for('web_ynh.static', filename='js/navbar.js') }}"></script>
+</body>
+</html>

@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Collection | YN Hijab Fashion</title>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Playfair+Display:wght@700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('web_ynh.static', filename='css/style.css') }}">
+  <link rel="stylesheet" href="{{ url_for('web_ynh.static', filename='css/collection.css') }}">
+</head>
+<body>
+  <header class="ynh-navbar">
+    <a class="ynh-brand" href="{{ url_for('web_ynh.home') }}">
+      <img class="ynh-logo" src="{{ url_for('static', filename='img/logo.png') }}" alt="Logo YN Hijab Fashion">
+      <span><strong class="ynh-brand-name">Yn Hijab Fashion</strong><small class="ynh-tagline">Elegance in Every Thread</small></span>
+    </a>
+    <nav class="ynh-menu" aria-label="Menu utama">
+      <a class="ynh-link" href="{{ url_for('web_ynh.home') }}">Home</a>
+      <a class="ynh-link" href="{{ url_for('web_ynh.tentang') }}">About</a>
+      <a class="ynh-link is-active" href="{{ url_for('web_ynh.collection') }}">Collection</a>
+      <a class="ynh-link" href="{{ url_for('web_ynh.why_us') }}">Why Us</a>
+      <a class="ynh-link" href="{{ url_for('web_ynh.kontak') }}">Contact</a>
+      <a class="ynh-link" href="{{ url_for('web_ynh.owner') }}">Owner</a>
+    </nav>
+    <a class="ynh-cta" href="{{ url_for('web_ynh.collection') }}">Explore Collection</a>
+  </header>
+  <!-- DATA PRODUK: ubah di sini. Foto ditaruh di web_YNH/static/images/ -->
+  {% set produk = [
+  {"nama": "Mukena Travel Mini 2in1 Parasut premium Korea yn hijab fashion", "kategori": "Mukena Traveling", "bahan": "Parasut", "ukuran": "Jumbo", "warna": "peony baby pink", "foto": "produk-1.png"},
+  {"nama": "Mukena Travel comfy warna Baru 2in1 Adem", "kategori": "Mukena Traveling", "bahan": "Lainnya", "ukuran": "Comfy Jumbo", "warna": "Gold Lame", "foto": "produk-2.png"},
+  {"nama": "Mukena Mini Travel Silky Motif Renda dada Premium 2in1 Jumbo", "kategori": "Mukena Traveling", "bahan": "Silky", "ukuran": "Jumbo", "warna": "Purple Flower", "foto": "produk-3-170046.png"},
+  {"nama": "Mukena mini polos super comfy 2in1 lembut nyaman", "kategori": "Mukena Traveling", "bahan": "Lainnya", "ukuran": "-", "warna": "Steel Blue", "foto": "produk-4.png"},
+  {"nama": "Mukena royal signature Lace 2in1 Vanilla Armani Silk", "kategori": "Mukena Traveling", "bahan": "Lainnya", "ukuran": "-", "warna": "Vanilla Armani Silk", "foto": "produk-5-171807.png"},
+  {"nama": "YFH Mukena Dewasa Rayon Motif Printed 2in1 dengan tas", "kategori": "Mukena Traveling", "bahan": "Lainnya, Rayon, valencia, rayon viscose, rayon viscose premium", "ukuran": "-", "warna": "Black", "foto": "produk-6.png"}
+  ] %}
+  <main class="ynh-katalog">
+    <p class="ynh-label">OUR COLLECTION</p>
+    <h1>Elegance for Every Prayer</h1>
+    <div class="ynh-grid">
+      {% for p in produk %}
+      <article class="ynh-card" data-kategori="{{ p.kategori }}" data-bahan="{{ p.bahan }}" data-ukuran="{{ p.ukuran }}" data-warna="{{ p.warna }}">
+        <div class="ynh-card-foto">
+          {% if p.foto %}<img src="{{ url_for('web_ynh.static', filename='images/' ~ p.foto) }}" alt="{{ p.nama }}">{% else %}<span>Foto menyusul</span>{% endif %}
+        </div>
+        <h2>{{ p.nama }}</h2>
+        <p>{{ p.kategori }}</p>
+        <button class="ynh-btn ynh-detail" type="button">Lihat Detail</button>
+      </article>
+      {% endfor %}
+    </div>
+    <h2 class="ynh-tanya">Bingung pilih yang mana?</h2>
+    <a class="ynh-btn ynh-btn-primary ynh-wa" data-produk="" target="_blank" rel="noopener" href="https://wa.me/">Tanya via WhatsApp</a>
+  </main>
+  <dialog class="ynh-dialog">
+    <div class="ynh-card-foto"></div>
+    <h2></h2>
+    <p>Bahan: <span data-isi="bahan"></span><br>Ukuran: <span data-isi="ukuran"></span><br>Warna: <span data-isi="warna"></span></p>
+    <a class="ynh-btn ynh-btn-primary ynh-wa" target="_blank" rel="noopener" href="https://wa.me/">Tanya via WhatsApp</a>
+    <button class="ynh-btn ynh-tutup" type="button">Tutup</button>
+  </dialog>
+  <footer class="ynh-footer">&copy; 2026 YN Hijab Fashion. All Rights Reserved.</footer>
+  <script src="{{ url_for('web_ynh.static', filename='js/collection.js') }}"></script>
+</body>
+</html>

@@ -1,0 +1,11 @@
+.ynh-kontak { width: min(900px, calc(100% - 48px)); margin: 0 auto; padding: 40px 0 72px; text-align: center; }
+.ynh-kontak h1 { margin: 16px 0 8px; font: 700 clamp(32px, 5vw, 52px)/1.2 "Playfair Display", serif; }
+.ynh-kontak h2 { font: 700 19px "Playfair Display", serif; }
+.ynh-kontak-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-top: 32px; text-align: left; }
+.ynh-info, .ynh-form { padding: 28px; border-radius: 28px; background: rgba(255, 255, 255, .5); }
+.ynh-info h2 { margin-top: 12px; }
+.ynh-info .ynh-btn { display: inline-block; margin: 6px 0; }
+.ynh-form { display: flex; flex-direction: column; gap: 8px; }
+.ynh-form input, .ynh-form textarea { padding: 12px; border: 1px solid #e5b4ba; border-radius: 14px; font: inherit; background: #fffaf9; }
+.ynh-form button { margin-top: 8px; font-family: inherit; cursor: pointer; }
+@media (max-width: 700px) { .ynh-kontak-grid { grid-template-columns: 1fr; } }

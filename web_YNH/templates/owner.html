@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Owner | YN Hijab Fashion</title>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Playfair+Display:wght@700&family=Great+Vibes&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('web_ynh.static', filename='css/style.css') }}">
+  <link rel="stylesheet" href="{{ url_for('web_ynh.static', filename='css/surat.css') }}">
+</head>
+<body>
+  <header class="ynh-navbar">
+    <a class="ynh-brand" href="{{ url_for('web_ynh.home') }}">
+      <img class="ynh-logo" src="{{ url_for('static', filename='img/logo.png') }}" alt="Logo YN Hijab Fashion">
+      <span><strong class="ynh-brand-name">Yn Hijab Fashion</strong><small class="ynh-tagline">Elegance in Every Thread</small></span>
+    </a>
+    <nav class="ynh-menu" aria-label="Menu utama">
+      <a class="ynh-link" href="{{ url_for('web_ynh.home') }}">Home</a>
+      <a class="ynh-link" href="{{ url_for('web_ynh.tentang') }}">About</a>
+      <a class="ynh-link" href="{{ url_for('web_ynh.collection') }}">Collection</a>
+      <a class="ynh-link" href="{{ url_for('web_ynh.why_us') }}">Why Us</a>
+      <a class="ynh-link" href="{{ url_for('web_ynh.kontak') }}">Contact</a>
+      <a class="ynh-link is-active" href="{{ url_for('web_ynh.owner') }}">Owner</a>
+    </nav>
+    <a class="ynh-cta" href="{{ url_for('web_ynh.collection') }}">Explore Collection</a>
+  </header>
+  <!-- DATA OWNER: ubah teks di antara tanda kutip. Draf, perlu disetujui pemilik. -->
+  {% set nama = "Sumarni" %}
+  {% set kutipan = "Semoga setiap mukena dari kami menemani ibadah dengan nyaman." %}
+  {% set cerita = "YN Hijab Fashion ingin menghadirkan mukena yang praktis dibawa dan nyaman dipakai, di rumah maupun dalam perjalanan. Terima kasih sudah mengenal usaha kami." %}
+  <main class="ynh-owner">
+    <p class="ynh-label">OWNER</p>
+    <h1>Sepucuk Cerita dari Kami</h1>
+    <article class="ynh-surat">
+      <img src="{{ url_for('static', filename='img/logo.png') }}" alt="Logo YN Hijab Fashion">
+      <blockquote>&ldquo;{{ kutipan }}&rdquo;</blockquote>
+      <p>{{ cerita }}</p>
+      <div class="ynh-ttd"><span>{{ nama }}</span><small>Pemilik YN Hijab Fashion</small></div>
+    </article>
+    <a class="ynh-btn ynh-btn-primary" href="{{ url_for('web_ynh.kontak') }}">Hubungi Kami</a>
+  </main>
+  <footer class="ynh-footer">&copy; 2026 YN Hijab Fashion. All Rights Reserved.</footer>
+  <script src="{{ url_for('web_ynh.static', filename='js/navbar.js') }}"></script>
+</body>
+</html>

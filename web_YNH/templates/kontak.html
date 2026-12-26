@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Contact | YN Hijab Fashion</title>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Playfair+Display:wght@700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('web_ynh.static', filename='css/style.css') }}">
+  <link rel="stylesheet" href="{{ url_for('web_ynh.static', filename='css/kontak.css') }}">
+</head>
+<body>
+  <header class="ynh-navbar">
+    <a class="ynh-brand" href="{{ url_for('web_ynh.home') }}">
+      <img class="ynh-logo" src="{{ url_for('static', filename='img/logo.png') }}" alt="Logo YN Hijab Fashion">
+      <span><strong class="ynh-brand-name">Yn Hijab Fashion</strong><small class="ynh-tagline">Elegance in Every Thread</small></span>
+    </a>
+    <nav class="ynh-menu" aria-label="Menu utama">
+      <a class="ynh-link" href="{{ url_for('web_ynh.home') }}">Home</a>
+      <a class="ynh-link" href="{{ url_for('web_ynh.tentang') }}">About</a>
+      <a class="ynh-link" href="{{ url_for('web_ynh.collection') }}">Collection</a>
+      <a class="ynh-link" href="{{ url_for('web_ynh.why_us') }}">Why Us</a>
+      <a class="ynh-link is-active" href="{{ url_for('web_ynh.kontak') }}">Contact</a>
+      <a class="ynh-link" href="{{ url_for('web_ynh.owner') }}">Owner</a>
+    </nav>
+    <a class="ynh-cta" href="{{ url_for('web_ynh.collection') }}">Explore Collection</a>
+  </header>
+  <!-- DATA KONTAK: isi di antara tanda kutip. WhatsApp diawali 62. -->
+  {% set wa = "6289512472544" %}
+  {% set instagram = "https:/www.instagram.com/mukenasilkypremium?hvrq=eHp4M29kZG9rdWlk" %}
+  {% set tiktok = "https:/www.tiktok.com/@mukenasilkypremium?is_from_webapp=1&sender_device=pc" %}
+  {% set shopee = "https://id.shp.ee/iDecRMHw" %}
+  {% set alamat = "QP6V+7RR, Jl. Pesantren, RT.005/RW.003, Kreo Selatan, Kec.Larangan, Kota Tangerang, Banten 15156" %}
+  {% set jam = "07.30-16.00 WIB" %}
+  <main class="ynh-kontak">
+    <p class="ynh-label">CONTACT</p>
+    <h1>Mari Terhubung</h1>
+    <p>Tanyakan koleksi mukena kami, kami senang membantu.</p>
+    <div class="ynh-kontak-grid">
+      <div class="ynh-info">
+        {% for judul, link in [("Instagram", instagram), ("TikTok", tiktok), ("Shopee", shopee)] %}
+        <h2>{{ judul }}</h2>
+        {% if link %}<a class="ynh-btn" href="{{ link }}" target="_blank" rel="noopener">Buka {{ judul }}</a>{% else %}<p>Menyusul</p>{% endif %}
+        {% endfor %}
+        <h2>Alamat</h2><p>{{ alamat or "Menyusul" }}</p>
+        <h2>Jam Buka</h2><p>{{ jam or "Menyusul" }}</p>
+      </div>
+      <form class="ynh-form" data-wa="{{ wa }}">
+        <h2>Kirim Pesan</h2>
+        <label for="nama">Nama</label>
+        <input id="nama" required>
+        <label for="pesan">Pesan</label>
+        <textarea id="pesan" rows="5" required></textarea>
+        <button class="ynh-btn ynh-btn-primary" type="submit">Kirim lewat WhatsApp</button>
+      </form>
+    </div>
+  </main>
+  <footer class="ynh-footer">&copy; 2026 YN Hijab Fashion. All Rights Reserved.</footer>
+  <script src="{{ url_for('web_ynh.static', filename='js/kontak.js') }}"></script>
+</body>
+</html>

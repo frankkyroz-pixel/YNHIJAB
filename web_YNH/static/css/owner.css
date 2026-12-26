@@ -1,0 +1,9 @@
+.ynh-owner { width: min(900px, calc(100% - 48px)); margin: 0 auto; padding: 40px 0 72px; text-align: center; line-height: 1.8; }
+.ynh-owner h1 { margin: 16px 0 32px; font: 700 clamp(30px, 4.5vw, 48px)/1.2 "Playfair Display", serif; }
+.ynh-owner h2 { font: 700 28px "Playfair Display", serif; }
+.ynh-owner-card { display: grid; grid-template-columns: 300px 1fr; gap: 36px; align-items: center; padding: 28px; border-radius: 32px; background: rgba(255, 255, 255, .5); text-align: left; }
+.ynh-owner-foto { display: grid; place-items: center; aspect-ratio: 3 / 4; overflow: hidden; border-radius: 160px 160px 18px 18px; background: #f6ded9; color: #8a6a6c; }
+.ynh-owner-foto img { width: 100%; height: 100%; object-fit: cover; }
+.ynh-owner-jabatan { margin-bottom: 14px; color: #8f3f4b; font-weight: 700; }
+.ynh-owner .ynh-btn { display: inline-block; margin-top: 20px; }
+@media (max-width: 700px) { .ynh-owner-card { grid-template-columns: 1fr; text-align: center; } }

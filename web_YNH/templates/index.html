@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>YN Hijab Fashion</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Playfair+Display:wght@700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('web_ynh.static', filename='css/style.css') }}">
+</head>
+<body>
+  <header class="ynh-navbar">
+    <a class="ynh-brand" href="#home">
+      <img class="ynh-logo" src="{{ url_for('static', filename='img/logo.png') }}" alt="Logo YN Hijab Fashion">
+      <span>
+        <strong class="ynh-brand-name">Yn Hijab Fashion</strong>
+        <small class="ynh-tagline">Elegance in Every Thread</small>
+      </span>
+    </a>
+    <nav class="ynh-menu" aria-label="Menu utama">
+      <a class="ynh-link is-active" href="#home">Home</a>
+      <a class="ynh-link" href="{{ url_for('web_ynh.tentang') }}">About</a>
+      <a class="ynh-link" href="{{ url_for('web_ynh.collection') }}">Collection</a>
+      <a class="ynh-link" href="{{ url_for('web_ynh.why_us') }}">Why Us</a>
+      <a class="ynh-link" href="{{ url_for('web_ynh.kontak') }}">Contact</a>
+      <a class="ynh-link" href="{{ url_for('web_ynh.owner') }}">Owner</a>
+    </nav>
+    <a class="ynh-cta" href="{{ url_for('web_ynh.collection') }}">Explore Collection</a>
+  </header>
+
+  <main>
+    <section class="ynh-hero" id="home">
+      <div>
+        <p class="ynh-label">NEW COLLECTION 2026</p>
+        <h1>Elegance<br>Meets<br>Modesty</h1>
+        <p class="ynh-desc">YN Hijab Fashion menghadirkan koleksi mukena premium dengan desain elegan, bahan berkualitas, dan nyaman digunakan untuk menemani setiap momen ibadah Anda.</p>
+        <div class="ynh-actions">
+          <a class="ynh-btn ynh-btn-primary" href="{{ url_for('web_ynh.collection') }}">Explore Collection</a>
+          <a class="ynh-btn" href="{{ url_for('web_ynh.tentang') }}">Our Story</a>
+        </div>
+        <p class="ynh-motto">Beauty, Comfort &amp; Modesty</p>
+      </div>
+      <div class="ynh-showcase">
+        <span class="ynh-badge">&#10022; Soft &amp; Comfortable Mukena</span>
+        <div class="ynh-arch">
+          <p class="ynh-label-small">A LITTLE INSPIRATION</p>
+          <h2>Our Moments</h2>
+          <p>Keanggunan yang menemani ibadah Anda.</p>
+          <div class="ynh-cards">
+            <figure><img class="ynh-photo" src="{{ url_for('web_ynh.static', filename='images/everyday.png') }}" alt="Everyday Comfort"><figcaption>Everyday Comfort</figcaption></figure>
+            <figure><img class="ynh-photo" src="{{ url_for('web_ynh.static', filename='images/elegant.png') }}" alt="Elegant Collection"><figcaption>Elegant Collection</figcaption></figure>
+            <figure><img class="ynh-photo" src="{{ url_for('web_ynh.static', filename='images/premium.png') }}" alt="Premium Series"><figcaption>Premium Series</figcaption></figure>
+          </div>
+        </div>
+             <img class="ynh-seal ynh-seal-left" src="{{ url_for('static', filename='img/logo.png') }}" alt="">
+             <img class="ynh-seal ynh-seal-right" src="{{ url_for('static', filename='img/logo.png') }}" alt="">
+      </div>
+    </section>
+    <section id="about"></section>
+    <section class="ynh-intro" id="collection">
+      <p class="ynh-label">OUR COLLECTION</p>
+      <h2>Elegance for Every Prayer</h2>
+      <p>Hadirkan kenyamanan dan keanggunan dalam setiap ibadah bersama koleksi mukena pilihan dari YN Hijab Fashion.</p>
+    </section>
+    <section id="why-us"></section>
+    <section id="contact"></section>
+    <section id="owner"></section>
+  </main>
+  <footer class="ynh-footer">&copy; 2026 YN Hijab Fashion. All Rights Reserved.</footer>
+  <script src="{{ url_for('web_ynh.static', filename='js/navbar.js') }}"></script>
+</body>
+</html>
